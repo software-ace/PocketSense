@@ -890,7 +890,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportTransactionsSubtitle =>
-      'Save all entries as a CSV file for a spreadsheet. Transfers between accounts aren\'t included.';
+      'Save all entries as a CSV file for a spreadsheet, and transfers between accounts if you choose.';
 
   @override
   String get importCsv => 'Import CSV';
@@ -959,7 +959,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get csvProblemDate => 'The date must look like 2026-11-08.';
 
   @override
-  String get csvProblemType => 'The type must be income or expense.';
+  String get csvProblemType => 'The type must be income, expense or transfer.';
 
   @override
   String get csvProblemNoAmount => 'No amount in the amount column.';
@@ -977,7 +977,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get csvRuleDate => 'date: year-month-day, like 2026-11-08.';
 
   @override
-  String get csvRuleType => 'type: income or expense.';
+  String get csvRuleType => 'type: income, expense or transfer.';
 
   @override
   String get csvRuleAmount =>
@@ -2557,4 +2557,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catBonus => 'Bonus';
+
+  @override
+  String get csvIncludeTransfers => 'Include transfers between accounts';
+
+  @override
+  String get csvIncludeTransfersHint =>
+      'Each one is a transfer row, from account to to_account, so account balances add up in a spreadsheet.';
+
+  @override
+  String get csvRuleTransfer =>
+      'A transfer moves money from account to to_account: two different accounts you have. category and merchant are ignored, and description is its note.';
+
+  @override
+  String get csvProblemAccounts =>
+      'A transfer needs two different accounts you have, in account and to_account.';
+
+  @override
+  String get csvSumTransfers => 'Transfers added';
 }

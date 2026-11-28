@@ -5,16 +5,25 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../data/csv_files.dart';
+import '../data/repo.dart';
 import '../l10n/l10n.dart';
 import 'import_preview_screen.dart';
 
 export '../data/csv_files.dart' show CsvKind;
 
-/// Saves [kind] as a CSV file the user places.
+/// Saves [kind] as a CSV file the user places. Transactions, when there are
+/// transfers between accounts, ask first whether to include them (off).
 Future<void> exportCsv(BuildContext context, CsvKind kind) async {
   final l = context.l10n;
   try {
-    final text = await CsvFiles.export(kind);
+    var transfers = false;
+    if (kind == CsvKind.transactions && (await FinanceRepo().transfers()).isNotEmpty) {
+      if (!context.mounted) return;
+      final choice = await askIncludeTransfers(context);
+      if (choice == null) return;
+      transfers = choice;
+    }
+    final text = await CsvFiles.export(kind, transfers: transfers);
     if (!context.mounted) return;
     final saved = await FilePicker.saveFile(
       fileName: 'pocketsense-${kind.name}-${DateFormat('yyyy-MM-dd', 'en').format(DateTime.now())}.csv',
@@ -74,6 +83,32 @@ Future<void> importCsv(BuildContext context, CsvKind kind) async {
 }
 
 void _toast(BuildContext context, String msg) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+/// Export Transactions' question: include transfers between accounts? Off
+/// until ticked. Null when cancelled.
+@visibleForTesting
+Future<bool?> askIncludeTransfers(BuildContext context) {
+  var include = false;
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: Text(ctx.l10n.exportTransactions),
+        contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+        content: CheckboxListTile(
+          value: include,
+          onChanged: (v) => setState(() => include = v ?? false),
+          title: Text(ctx.l10n.csvIncludeTransfers),
+          subtitle: Text(ctx.l10n.csvIncludeTransfersHint),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, include), child: Text(ctx.l10n.exportCsv)),
+        ],
+      ),
+    ),
+  );
+}
 
 /// The ⋮ menu on the Categories and Merchants screens.
 class CsvMenu extends StatelessWidget {

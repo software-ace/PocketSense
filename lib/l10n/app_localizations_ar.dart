@@ -903,7 +903,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get exportTransactionsSubtitle =>
-      'حفظ كل الحركات في ملف CSV لجداول البيانات. لا تُضمَّن التحويلات بين الحسابات.';
+      'حفظ كل الحركات في ملف CSV لجداول البيانات، والتحويلات بين الحسابات إن أردت.';
 
   @override
   String get importCsv => 'استيراد CSV';
@@ -972,7 +972,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get csvProblemDate => 'يجب أن يكون التاريخ مثل 2026-11-08.';
 
   @override
-  String get csvProblemType => 'يجب أن يكون النوع income أو expense.';
+  String get csvProblemType =>
+      'يجب أن يكون النوع income أو expense أو transfer.';
 
   @override
   String get csvProblemNoAmount => 'لا مبلغ في عمود المبلغ.';
@@ -990,7 +991,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get csvRuleDate => 'date: السنة-الشهر-اليوم، مثل 2026-11-08.';
 
   @override
-  String get csvRuleType => 'type: income أو expense.';
+  String get csvRuleType => 'type: income أو expense أو transfer.';
 
   @override
   String get csvRuleAmount =>
@@ -2628,4 +2629,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get catBonus => 'مكافآت';
+
+  @override
+  String get csvIncludeTransfers => 'تضمين التحويلات بين الحسابات';
+
+  @override
+  String get csvIncludeTransfersHint =>
+      'كل تحويل صف من النوع transfer، من account إلى to_account، لتتطابق أرصدة الحسابات في جدول البيانات.';
+
+  @override
+  String get csvRuleTransfer =>
+      'التحويل ينقل المال من account إلى to_account: حسابان مختلفان لديك. تُتجاهل category وmerchant، وdescription ملاحظته.';
+
+  @override
+  String get csvProblemAccounts =>
+      'يحتاج التحويل حسابين مختلفين لديك في account وto_account.';
+
+  @override
+  String get csvSumTransfers => 'تحويلات أُضيفت';
 }

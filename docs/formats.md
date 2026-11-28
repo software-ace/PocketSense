@@ -18,19 +18,23 @@ If you're converting transactions from another app or a bank statement, write a 
 | Column | Required | Value |
 |---|---|---|
 | `date` | yes | `yyyy-MM-dd`, a real day (`2026-02-30` is rejected) |
-| `type` | yes | `income` or `expense` |
+| `type` | yes | `income`, `expense` or `transfer` |
 | `amount` | yes | Positive, with a `.` decimal point and up to 3 decimals. A `,` is allowed only as a thousands separator (`1,250.5`). `12,5` is rejected. |
 | `description` | yes | Any text |
 | `category` | no | Matched by name and type, in any letter case. A subcategory's name files the entry in that subcategory. An unknown or empty category leaves the entry uncategorized. |
 | `merchant` | no | Added to your merchants if you don't have it yet |
 | `account` | no | Matched by name. An unknown or empty account puts the entry in your default account. |
+| `to_account` | for a transfer | Matched by name. Only `transfer` rows use it. |
 
 A row with the same `date`, `type`, `amount` and `description` as an entry you already have counts as a duplicate and is skipped. Two identical rows in a file both import if you have neither yet, so two coffees on one day both stay.
 
+A `transfer` row moves money between two of your accounts, from `account` to `to_account`. It imports as a transfer, not an entry. Both must be accounts you have, and not the same one; otherwise the row is rejected, as a transfer has no default account to fall back on. `category` and `merchant` are ignored, and `description` is the transfer's note. A transfer with the same `date`, `amount`, accounts and note as one you have is a duplicate. **Export Transactions** writes transfers, and the `to_account` column, only when you tick **Include transfers between accounts**.
+
 ```csv
-date,type,amount,description,category,merchant,account
-2026-11-01,expense,2.75,Coffee,Coffee,Café Rumi,Cash
-2026-11-01,income,1250,Monthly salary,Salary,,Bank
+date,type,amount,description,category,merchant,account,to_account
+2026-11-01,expense,2.75,Coffee,Coffee,Café Rumi,Cash,
+2026-11-01,income,1250,Monthly salary,Salary,,Bank,
+2026-11-02,transfer,100,Cash for the week,,,Bank,Cash
 ```
 
 ### Categories

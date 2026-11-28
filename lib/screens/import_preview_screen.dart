@@ -235,14 +235,18 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
       'name' => l.csvProblemName,
       'color' => l.csvProblemColor,
       'parent' => l.csvProblemParent,
+      'accounts' => l.csvProblemAccounts,
       _ => null,
     };
 
     final cells = switch (_kind) {
       CsvKind.transactions => () {
           final fils = parseAmount(r['amount']);
-          // Spending shows as minus, as on a bank statement.
-          final amount = fils == null || r.problem != null ? '—' : '${r['type'].toLowerCase() == 'income' ? '+' : '−'}${amountToInput(fils)}';
+          final type = r['type'].toLowerCase();
+          // Spending shows as minus, as on a bank statement; a transfer, unsigned.
+          final sign = switch (type) { 'income' => '+', 'transfer' => '', _ => '−' };
+          final amount = fils == null || r.problem != null ? '—' : '$sign${amountToInput(fils)}';
+          final small = theme.textTheme.bodySmall?.copyWith(color: scheme.outline);
           return <Widget>[
             Text(r['date'], style: tabular),
             // Numbers read left to right in Arabic too.
@@ -251,8 +255,12 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
               child: Text(amount, textDirection: TextDirection.ltr, style: tabular?.copyWith(fontWeight: FontWeight.w600)),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(r['description'].isEmpty ? '—' : r['description'], style: bold),
-              if (r['merchant'].isNotEmpty) Text(r['merchant'], style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline)),
+              Text(r['description'].isEmpty ? (type == 'transfer' ? l.transfer : '—') : r['description'], style: bold),
+              if (type == 'transfer')
+                // Words, not an arrow: an arrow points the wrong way in Arabic.
+                Text('${l.transferFromAccount(r['account'].isEmpty ? '—' : r['account'])} · ${l.transferToAccount(r['to_account'].isEmpty ? '—' : r['to_account'])}', style: small)
+              else if (r['merchant'].isNotEmpty)
+                Text(r['merchant'], style: small),
             ]),
           ];
         }(),
@@ -306,10 +314,11 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
     final scheme = theme.colorScheme;
     final (rules, example) = switch (_kind) {
       CsvKind.transactions => (
-          [l.csvRuleDate, l.csvRuleType, l.csvRuleAmount, l.csvRuleOptional],
-          'date,type,amount,description,category,merchant,account\n'
-              '2026-11-08,expense,12.75,Morning coffee,Coffee,Rumi Cafe,Cash\n'
-              '2026-11-01,income,"1,250",October salary,Salary,,Arab Bank'
+          [l.csvRuleDate, l.csvRuleType, l.csvRuleAmount, l.csvRuleOptional, l.csvRuleTransfer],
+          'date,type,amount,description,category,merchant,account,to_account\n'
+              '2026-11-08,expense,12.75,Morning coffee,Coffee,Rumi Cafe,Cash,\n'
+              '2026-11-01,income,"1,250",October salary,Salary,,Arab Bank,\n'
+              '2026-11-02,transfer,100,Cash for the week,,,Arab Bank,Cash'
         ),
       CsvKind.categories => (
           [l.csvRuleName, l.csvRuleType, l.csvRuleColor, l.csvRuleParent],
@@ -385,7 +394,11 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
     final scheme = theme.colorScheme;
     final lines = [
       ...switch (_kind) {
-        CsvKind.transactions => [(l.csvSumAdded, s.added, true), (l.csvSumDuplicates, s.duplicates, false)],
+        CsvKind.transactions => [
+            (l.csvSumAdded, s.added - s.transfers, true),
+            if (s.transfers > 0) (l.csvSumTransfers, s.transfers, true),
+            (l.csvSumDuplicates, s.duplicates, false),
+          ],
         CsvKind.categories => [(l.csvSumCategoriesAdded, s.added, true), (l.csvSumAlreadyThere, s.duplicates, false)],
         CsvKind.merchants => [(l.csvSumMerchantsAdded, s.added, true), (l.csvSumAlreadyThere, s.duplicates, false)],
       },

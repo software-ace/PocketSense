@@ -1403,7 +1403,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportTransactionsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Save all entries as a CSV file for a spreadsheet. Transfers between accounts aren\'t included.'**
+  /// **'Save all entries as a CSV file for a spreadsheet, and transfers between accounts if you choose.'**
   String get exportTransactionsSubtitle;
 
   /// No description provided for @importCsv.
@@ -1529,7 +1529,7 @@ abstract class AppLocalizations {
   /// No description provided for @csvProblemType.
   ///
   /// In en, this message translates to:
-  /// **'The type must be income or expense.'**
+  /// **'The type must be income, expense or transfer.'**
   String get csvProblemType;
 
   /// No description provided for @csvProblemNoAmount.
@@ -1565,7 +1565,7 @@ abstract class AppLocalizations {
   /// No description provided for @csvRuleType.
   ///
   /// In en, this message translates to:
-  /// **'type: income or expense.'**
+  /// **'type: income, expense or transfer.'**
   String get csvRuleType;
 
   /// No description provided for @csvRuleAmount.
@@ -3919,6 +3919,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bonus'**
   String get catBonus;
+
+  /// No description provided for @csvIncludeTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Include transfers between accounts'**
+  String get csvIncludeTransfers;
+
+  /// No description provided for @csvIncludeTransfersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each one is a transfer row, from account to to_account, so account balances add up in a spreadsheet.'**
+  String get csvIncludeTransfersHint;
+
+  /// No description provided for @csvRuleTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'A transfer moves money from account to to_account: two different accounts you have. category and merchant are ignored, and description is its note.'**
+  String get csvRuleTransfer;
+
+  /// No description provided for @csvProblemAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'A transfer needs two different accounts you have, in account and to_account.'**
+  String get csvProblemAccounts;
+
+  /// No description provided for @csvSumTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers added'**
+  String get csvSumTransfers;
 }
 
 class _AppLocalizationsDelegate

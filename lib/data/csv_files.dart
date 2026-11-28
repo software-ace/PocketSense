@@ -23,7 +23,7 @@ class CsvLayoutException implements Exception {
 
 /// One row of a file, as the preview shows it.
 class PreviewRow {
-  PreviewRow({required this.row, required this.values, required this.verdict, this.problem, this.insert, this.newMerchant, this.unknownAccount = false});
+  PreviewRow({required this.row, required this.values, required this.verdict, this.problem, this.insert, this.newMerchant, this.unknownAccount = false, this.transfer = false});
 
   /// Its row number in the file; the header is row 1.
   final int row;
@@ -45,6 +45,9 @@ class PreviewRow {
   /// default account.
   final bool unknownAccount;
 
+  /// A transactions file's `transfer` row: [insert] goes into transfers.
+  final bool transfer;
+
   String operator [](String column) => values[column] ?? '';
 }
 
@@ -55,8 +58,9 @@ class CsvPreview {
   int count(CsvVerdict v) => rows.where((r) => r.verdict == v).length;
 }
 
-/// What an import did. The last three are for transactions only (0 otherwise).
-typedef ImportSummary = ({int added, int duplicates, int rejected, int categoriesMatched, int newMerchants, int uncategorized, int unknownAccounts});
+/// What an import did. [added] counts transfers too. The last four are for
+/// transactions only (0 otherwise).
+typedef ImportSummary = ({int added, int duplicates, int rejected, int categoriesMatched, int newMerchants, int uncategorized, int unknownAccounts, int transfers});
 
 /// Settings → Data and the Categories and Merchants screens: Pocket Sense's
 /// own CSV layouts. Export writes them; import reads the same columns (by
@@ -64,6 +68,7 @@ typedef ImportSummary = ({int added, int duplicates, int rejected, int categorie
 /// row, and only ever adds.
 abstract final class CsvFiles {
   static const columns = {
+    // Transfers, when exported, add `to_account`: see [export].
     CsvKind.transactions: ['date', 'type', 'amount', 'description', 'category', 'merchant', 'account'],
     CsvKind.categories: ['name', 'type', 'color', 'parent'],
     CsvKind.merchants: ['name'],
@@ -76,6 +81,7 @@ abstract final class CsvFiles {
 
   static const _defaultCategoryColor = '#64748b';
   static const _types = {'income', 'expense'};
+  static const _transfer = 'transfer';
 
   static String _iso(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -90,19 +96,26 @@ abstract final class CsvFiles {
 
   // ── Export ───────────────────────────────────────────────────────────
 
-  static Future<String> export(CsvKind kind) async {
+  /// [transfers], for transactions: also the transfers between accounts, as
+  /// `transfer` rows from `account` to a `to_account` column. Without them
+  /// the file is as it always was.
+  static Future<String> export(CsvKind kind, {bool transfers = false}) async {
     final repo = FinanceRepo();
+    final withTransfers = transfers && kind == CsvKind.transactions;
     return encodeCsv([
-      columns[kind]!,
+      [...columns[kind]!, if (withTransfers) 'to_account'],
       ...switch (kind) {
-        // Oldest first, as a statement reads. Transfers aren't entries, so
-        // they aren't here.
+        // Oldest first, as a statement reads.
         CsvKind.transactions => await () async {
             final accounts = {for (final a in await repo.accounts()) a.id: a.name};
-            return [
-              for (final t in (await repo.transactions(limit: 1 << 30))..sort((a, b) => a.date.compareTo(b.date)))
-                [_iso(t.date), t.type, amountToInput(t.amountFils), t.description, t.categoryName ?? '', t.merchant ?? '', accounts[t.accountId] ?? ''],
-            ];
+            final rows = [
+              for (final t in await repo.transactions(limit: 1 << 30))
+                (t.date, [_iso(t.date), t.type, amountToInput(t.amountFils), t.description, t.categoryName ?? '', t.merchant ?? '', accounts[t.accountId] ?? '', if (withTransfers) '']),
+              if (withTransfers)
+                for (final t in await repo.transfers())
+                  (t.date, [_iso(t.date), _transfer, amountToInput(t.amountFils), t.note ?? '', '', '', accounts[t.fromId] ?? '', accounts[t.toId] ?? '']),
+            ]..sort((a, b) => a.$1.compareTo(b.$1));
+            return [for (final (_, row) in rows) row];
           }(),
         CsvKind.categories => await () async {
             final cats = await repo.categories();
@@ -149,13 +162,20 @@ abstract final class CsvFiles {
   /// Of each date, type, amount and description, as many as already exist
   /// are duplicates: importing a file twice adds nothing, while two real
   /// coffees on one day both stay. A category is matched by name and type;
-  /// one you don't have leaves the entry uncategorized.
+  /// one you don't have leaves the entry uncategorized. A `transfer` row
+  /// needs `account` and `to_account` to be two of your accounts (it has no
+  /// default to fall back on); its duplicates go by date, amount, both
+  /// accounts and the description, its note.
   static Future<List<PreviewRow>> _transactions(List<Map<String, String>> rows) async {
     final repo = FinanceRepo();
     String key(String date, String type, int fils, String description) => '$date|$type|$fils|$description';
     final have = <String, int>{};
     for (final t in await repo.transactions(limit: 1 << 30)) {
       have.update(key(_iso(t.date), t.type, t.amountFils, t.description), (n) => n + 1, ifAbsent: () => 1);
+    }
+    // Account ids go in the type's place: a transfer key can't match an entry's.
+    for (final t in await repo.transfers()) {
+      have.update(key(_iso(t.date), '${t.fromId}>${t.toId}', t.amountFils, t.note ?? ''), (n) => n + 1, ifAbsent: () => 1);
     }
     final categories = {for (final c in await repo.categories()) '${c.type}/${c.name.toLowerCase()}': c.id};
     final merchants = {for (final m in await repo.merchants()) m.name.toLowerCase()};
@@ -174,19 +194,34 @@ abstract final class CsvFiles {
           // Export writes what's stored, up to 3 decimals whatever the currency
           // (12.345 typed in JOD, then switched to USD): it must read back.
           final fils = parseAmount(r['amount']!, decimals: 3);
+          final transfer = type == _transfer;
+          final fromId = accounts[(r['account'] ?? '').toLowerCase()], toId = accounts[(r['to_account'] ?? '').toLowerCase()];
           final problem = parseDate(r['date']!) == null
               ? 'date'
-              : !_types.contains(type)
+              : !_types.contains(type) && !transfer
                   ? 'type'
                   : fils == null || fils <= 0
                       ? 'amount'
-                      : null;
+                      : transfer && (fromId == null || toId == null || fromId == toId)
+                          ? 'accounts'
+                          : null;
           if (problem != null) return PreviewRow(row: i + 2, values: r, verdict: CsvVerdict.rejected, problem: problem);
-          final k = key(r['date']!, type, fils!, r['description']!);
+          final k = key(r['date']!, transfer ? '$fromId>$toId' : type, fils!, r['description']!);
           final n = have[k] ?? 0;
           if (n > 0) {
             have[k] = n - 1;
             return PreviewRow(row: i + 2, values: r, verdict: CsvVerdict.duplicate);
+          }
+          if (transfer) {
+            final note = r['description']!;
+            return PreviewRow(row: i + 2, values: r, verdict: CsvVerdict.add, transfer: true, insert: {
+              'from_account_id': fromId,
+              'to_account_id': toId,
+              'amount_fils': fils,
+              'date': r['date'],
+              'note': note.isEmpty ? null : note,
+              'created_at': now,
+            });
           }
           final category = r['category'] ?? '', merchant = r['merchant'] ?? '', account = r['account'] ?? '';
           final accountId = accounts[account.toLowerCase()];
@@ -253,7 +288,8 @@ abstract final class CsvFiles {
   // ── Import ───────────────────────────────────────────────────────────
 
   /// Writes the rows [preview] marked to add (transactions as ordinary
-  /// entries, not tied to a loan) and the new merchants they name. One
+  /// entries, not tied to a loan, or as transfers) and the new merchants
+  /// they name. One
   /// database transaction: open tabs reload once.
   static Future<ImportSummary> importPreview(CsvPreview preview) async {
     final add = [for (final r in preview.rows) if (r.verdict == CsvVerdict.add) r];
@@ -269,7 +305,7 @@ abstract final class CsvFiles {
         final parents = <int, String>{};
         for (final r in add) {
           final row = {...r.insert!}, parent = row.remove(_parentKey) as String?;
-          final id = await store.insertIn(txn, table, row);
+          final id = await store.insertIn(txn, r.transfer ? 'transfers' : table, row);
           if (parent != null) parents[id] = parent;
         }
         for (final name in newMerchants.values) {
@@ -288,14 +324,16 @@ abstract final class CsvFiles {
       });
     }
     final transactions = preview.kind == CsvKind.transactions;
+    final entries = [for (final r in add) if (!r.transfer) r];
     return (
       added: add.length,
       duplicates: preview.count(CsvVerdict.duplicate),
       rejected: preview.count(CsvVerdict.rejected),
-      categoriesMatched: transactions ? {for (final r in add) ?r.insert!['category_id']}.length : 0,
+      categoriesMatched: transactions ? {for (final r in entries) ?r.insert!['category_id']}.length : 0,
       newMerchants: newMerchants.length,
-      uncategorized: transactions ? add.where((r) => r.insert!['category_id'] == null).length : 0,
+      uncategorized: transactions ? entries.where((r) => r.insert!['category_id'] == null).length : 0,
       unknownAccounts: add.where((r) => r.unknownAccount).length,
+      transfers: add.length - entries.length,
     );
   }
 }

@@ -5,10 +5,12 @@ import 'package:pocket_sense/data/local_store.dart';
 import 'package:pocket_sense/data/repo.dart';
 import 'package:pocket_sense/utils/format.dart';
 import 'package:pocket_sense/screens/categories_screen.dart';
+import 'package:pocket_sense/screens/csv_actions.dart';
 import 'package:pocket_sense/screens/import_preview_screen.dart';
 import 'package:pocket_sense/screens/merchants_screen.dart';
 import 'package:pocket_sense/utils/csv.dart';
 
+import 'helpers/localized_app.dart';
 import 'helpers/screen_with_db.dart';
 
 void main() {
@@ -62,7 +64,7 @@ void main() {
       expect(csv.split('\r\n')[1], '"2026-11-01","income","900","Salary","","","Cash"', reason: 'oldest first, with its account');
 
       LocalStore.overrideInstanceForTest(await LocalStore.openInMemoryForTest(seed: true));
-      expect(await importText(csv), (added: 2, duplicates: 0, rejected: 0, categoriesMatched: 1, newMerchants: 1, uncategorized: 1, unknownAccounts: 0));
+      expect(await importText(csv), (added: 2, duplicates: 0, rejected: 0, categoriesMatched: 1, newMerchants: 1, uncategorized: 1, unknownAccounts: 0, transfers: 0));
       final lunch = (await repo.transactions()).firstWhere((t) => t.type == 'expense');
       expect([lunch.description, lunch.merchant, lunch.categoryName, lunch.amountFils], ['Lunch, with "Sam"', 'Reem', food.name, 3500]);
       expect((await repo.merchants()).map((m) => m.name), ['Reem'], reason: 'a new merchant is saved to the list');
@@ -137,6 +139,53 @@ void main() {
       expect(byDesc, {'Salary': bank, 'Coffee': cash, 'Lunch': cash});
     });
 
+    test('transfers: exported only when asked, from account to to_account, and they import back as transfers, once', () async {
+      final bank = await repo.insertAccount(name: 'Arab Bank', kind: 'bank');
+      final cash = await repo.defaultAccountId();
+      await repo.insertTransaction(amountFils: 900000, type: 'income', date: DateTime(2026, 11, 1), description: 'Salary');
+      await repo.insertTransfer(fromId: bank, toId: cash, amountFils: 100000, date: DateTime(2026, 11, 2), note: 'Cash for the week');
+
+      final plain = (await CsvFiles.export(CsvKind.transactions)).split('\r\n');
+      expect(plain.first, '\ufeff"date","type","amount","description","category","merchant","account"', reason: 'not asked: the file as before');
+      expect(plain.where((l) => l.isNotEmpty), hasLength(2));
+
+      final csv = await CsvFiles.export(CsvKind.transactions, transfers: true);
+      expect(csv.split('\r\n'), [
+        '\ufeff"date","type","amount","description","category","merchant","account","to_account"',
+        '"2026-11-01","income","900","Salary","","","Cash",""',
+        '"2026-11-02","transfer","100","Cash for the week","","","Arab Bank","Cash"',
+        '',
+      ]);
+
+      LocalStore.overrideInstanceForTest(await LocalStore.openInMemoryForTest(seed: true));
+      final bank2 = await repo.insertAccount(name: 'Arab Bank', kind: 'bank');
+      final cash2 = await repo.defaultAccountId();
+      expect(await importText(csv), (added: 2, duplicates: 0, rejected: 0, categoriesMatched: 0, newMerchants: 0, uncategorized: 1, unknownAccounts: 0, transfers: 1));
+      final t = (await repo.transfers()).single;
+      expect([t.fromId, t.toId, t.amountFils, t.date, t.note], [bank2, cash2, 100000, DateTime(2026, 11, 2), 'Cash for the week']);
+      expect((await repo.transactions()).single.description, 'Salary', reason: 'the transfer is not an entry');
+
+      final again = await importText(csv);
+      expect([again.added, again.duplicates], [0, 2]);
+      expect(await repo.transfers(), hasLength(1));
+    });
+
+    test('a transfer row needs two different accounts you have', () async {
+      await repo.insertAccount(name: 'Arab Bank', kind: 'bank');
+      final p = await preview('date,type,amount,description,account,to_account\n'
+          '2026-11-02,Transfer,5,,arab bank,cash\n'
+          '2026-11-02,transfer,5,,Old Wallet,Cash\n'
+          '2026-11-02,transfer,5,,Arab Bank,\n'
+          '2026-11-02,transfer,5,,Cash,Cash\n');
+      expect([for (final r in p.rows) (r.verdict, r.problem)], [
+        (CsvVerdict.add, null),
+        (CsvVerdict.rejected, 'accounts'),
+        (CsvVerdict.rejected, 'accounts'),
+        (CsvVerdict.rejected, 'accounts'),
+      ]);
+      expect(p.rows.first.insert!['note'], isNull, reason: 'no description: no note');
+    });
+
     test('categories and merchants: a name you have, in any case, or repeated in the file, is a duplicate', () async {
       final before = (await repo.categories()).length;
       final existing = (await repo.categories()).first.name.toUpperCase();
@@ -200,6 +249,41 @@ void main() {
       expect(find.text('Import complete'), findsOneWidget);
       expect(find.text('Rejected rows'), findsOneWidget);
       expect((await tester.runAsync(() => FinanceRepo().transactions()))!.length, 2);
+    });
+
+    testWidgets('a transfer row shows its accounts, and the summary counts transfers apart', (tester) async {
+      await tester.runAsync(() => FinanceRepo().insertAccount(name: 'Arab Bank', kind: 'bank'));
+      final preview = (await tester.runAsync(() => CsvFiles.preview(CsvKind.transactions,
+          'date,type,amount,description,account,to_account\n2026-11-02,transfer,100,Cash for the week,Arab Bank,Cash\n2026-11-03,expense,2,Coffee,,\n')))!;
+      await pumpScreenWithDb(tester, ImportPreviewScreen(fileName: 'a.csv', bytes: 90, preview: preview));
+      expect(find.text('From Arab Bank · To Cash'), findsOneWidget);
+      expect(find.text('100'), findsOneWidget, reason: 'a transfer has no sign');
+
+      await tester.tap(find.text('Import 2 transactions'));
+      await settleWithDb(tester);
+      expect(find.text('Transfers added'), findsOneWidget);
+      final added = find.ancestor(of: find.text('Transactions added'), matching: find.byType(Row));
+      expect(find.descendant(of: added, matching: find.text('1')), findsOneWidget, reason: 'the entry only');
+    });
+
+    testWidgets('Export Transactions asks about transfers: off unless ticked, null when cancelled', (tester) async {
+      Future<bool?>? result;
+      Future<bool?> ask(Future<void> Function() act) async {
+        await tester.pumpWidget(localizedApp(Builder(builder: (c) => TextButton(onPressed: () => result = askIncludeTransfers(c), child: const Text('go')))));
+        await tester.tap(find.text('go'));
+        await tester.pumpAndSettle();
+        await act();
+        await tester.pumpAndSettle();
+        return await result!;
+      }
+
+      expect(await ask(() => tester.tap(find.text('Export CSV'))), isFalse);
+      expect(await ask(() async {
+        await tester.tap(find.text('Include transfers between accounts'));
+        await tester.pump();
+        await tester.tap(find.text('Export CSV'));
+      }), isTrue);
+      expect(await ask(() => tester.tap(find.text('Cancel'))), isNull);
     });
 
     testWidgets('two taps on Import before the screen redraws import once', (tester) async {
