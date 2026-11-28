@@ -295,7 +295,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTotals => 'Totals (this month and year)';
 
   @override
-  String get homeLoansAlwaysShown => 'Always shown: it\'s the way into Loans';
+  String get homeLoansOff =>
+      'Switching it off hides Loans; your loans are kept';
 
   @override
   String get noTransactionsYet => 'No transactions yet';
@@ -2305,8 +2306,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeCirclesAlwaysShown =>
-      'Always shown: it\'s the way into Savings circles';
+  String get homeCirclesOff =>
+      'Switching it off hides Savings circles; your circles are kept';
 
   @override
   String get vaultCreateTitle => 'Set a passphrase';

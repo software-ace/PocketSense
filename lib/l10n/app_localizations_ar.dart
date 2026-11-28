@@ -295,7 +295,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeTotals => 'الإجماليات (هذا الشهر والسنة)';
 
   @override
-  String get homeLoansAlwaysShown => 'يظهر دائمًا: منه تدخل إلى الديون';
+  String get homeLoansOff => 'إيقافه يخفي الديون، وتبقى ديونك محفوظة';
 
   @override
   String get noTransactionsYet => 'لا توجد معاملات بعد';
@@ -2362,7 +2362,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get homeCirclesAlwaysShown => 'يظهر دائمًا: منه تدخل إلى الجمعيات';
+  String get homeCirclesOff => 'إيقافه يخفي الجمعيات، وتبقى جمعياتك محفوظة';
 
   @override
   String get vaultCreateTitle => 'عيّن عبارة مرور';

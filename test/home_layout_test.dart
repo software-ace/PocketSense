@@ -16,13 +16,13 @@ void main() {
     addTearDown(() => AppSettings.homeLayout.value = (order: HomeSection.values, hidden: const {}));
   });
 
-  test('a saved layout reads back: unknown names dropped, Loans never hidden, a new section placed where it belongs', () {
+  test('a saved layout reads back: unknown names dropped, a new section placed where it belongs', () {
     final layout = AppSettings.homeLayoutFrom(['recent', 'gone', 'daily', 'recent', 'loans'], ['daily', 'loans', 'gone']);
     final order = layout.order;
     expect(order.toSet(), HomeSection.values.toSet(), reason: 'every section once');
     expect(order.indexOf(HomeSection.recent) < order.indexOf(HomeSection.daily), isTrue, reason: 'the saved order is kept');
     expect(order.indexOf(HomeSection.daily) < order.indexOf(HomeSection.loans), isTrue);
-    expect(layout.hidden, {HomeSection.daily});
+    expect(layout.hidden, {HomeSection.daily, HomeSection.loans});
     expect(AppSettings.homeLayoutFrom(null, null).order, HomeSection.values, reason: 'nothing saved: the default order');
   });
 
@@ -46,7 +46,7 @@ void main() {
     expect(recent, lessThan(tester.getTopLeft(find.text('Loans')).dy), reason: 'Recent Activity moved to the top');
   });
 
-  testWidgets('Settings → Home page switches a part off, and Loans stays on', (tester) async {
+  testWidgets('Settings → Home page switches a part off, Loans and Savings circles too', (tester) async {
     await tester.pumpWidget(localizedApp(const HomeLayoutScreen()));
     await tester.pumpAndSettle();
 
@@ -54,9 +54,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(AppSettings.homeLayout.value.hidden, {HomeSection.merchant});
 
-    final loans = tester.widget<SwitchListTile>(find.ancestor(of: find.text('Loans'), matching: find.byType(SwitchListTile)));
-    expect(loans.onChanged, isNull);
-    expect(find.text("Always shown: it's the way into Loans"), findsOneWidget);
+    expect(find.text('Switching it off hides Loans; your loans are kept'), findsOneWidget);
+    await tester.tap(find.text('Loans'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Savings circles'));
+    await tester.pumpAndSettle();
+    expect(AppSettings.homeLayout.value.hidden, {HomeSection.merchant, HomeSection.loans, HomeSection.circles});
+  });
+
+  testWidgets('Home leaves out hidden Loans and Savings circles', (tester) async {
+    AppSettings.homeLayout.value = (order: HomeSection.values, hidden: featureSections);
+    await pumpScreenWithDb(tester, const DashboardScreen());
+    expect(find.text('Owed to you'), findsNothing);
+    expect(find.text('Circles owe you'), findsNothing);
+    expect(find.text('Income (mo)'), findsOneWidget, reason: 'the rest of Home is there');
   });
 
   group('desktop, where Loans and Accounts are rail tabs', () {
@@ -81,15 +92,15 @@ void main() {
       expect(find.text('Income (mo)'), findsOneWidget, reason: 'the rest of Home is there');
     });
 
-    testWidgets('Settings → Home page leaves them out, and a reorder keeps their places', (tester) async {
+    testWidgets('Settings → Home page leaves Accounts out, keeps the features\' switches, and a reorder keeps Accounts\' place', (tester) async {
       desktop(tester);
       await tester.pumpWidget(localizedApp(const HomeLayoutScreen()));
       await tester.pumpAndSettle();
-      expect(find.text('Loans'), findsNothing);
-      expect(find.text('Savings circles'), findsNothing);
+      expect(find.text('Loans'), findsOneWidget, reason: 'its switch hides the rail tab');
+      expect(find.text('Savings circles'), findsOneWidget);
       expect(find.text('Accounts'), findsNothing);
 
-      // Totals' handle dragged below Daily Spending, the next listed row.
+      // Totals' handle dragged below Loans, the next listed row.
       final handle = find.descendant(
           of: find.ancestor(of: find.text('Totals (this month and year)'), matching: find.byType(SwitchListTile)),
           matching: find.byIcon(Icons.drag_handle));
@@ -104,7 +115,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(AppSettings.homeLayout.value.order.take(5),
-          [HomeSection.daily, HomeSection.accounts, HomeSection.loans, HomeSection.circles, HomeSection.totals]);
+          [HomeSection.loans, HomeSection.accounts, HomeSection.totals, HomeSection.circles, HomeSection.daily]);
     });
   });
 }

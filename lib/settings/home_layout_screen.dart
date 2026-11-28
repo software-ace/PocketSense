@@ -33,9 +33,13 @@ class HomeLayoutScreen extends StatelessWidget {
       body: ValueListenableBuilder(
         valueListenable: AppSettings.homeLayout,
         builder: (context, layout, _) {
-          // On desktop the rail's tabs aren't on Home, so they aren't listed.
+          // On desktop the rail's tabs aren't on Home, so they aren't listed,
+          // except the features: their switch still hides the tab.
           final desktop = PlatformUi.isDesktop(context);
-          final rows = [for (final s in layout.order) if (!desktop || !desktopTabSections.contains(s)) s];
+          final rows = [
+            for (final s in layout.order)
+              if (!desktop || !desktopTabSections.contains(s) || featureSections.contains(s)) s
+          ];
           return ReorderableListView.builder(
             // The handle drags on every platform; the default (long-press on
             // phones, a handle at the end on desktop) would sit on the switch.
@@ -56,16 +60,14 @@ class HomeLayoutScreen extends StatelessWidget {
             },
             itemBuilder: (context, i) {
               final s = rows[i];
-              final fixed = alwaysShownSections.contains(s);
+              final feature = featureSections.contains(s);
               return SwitchListTile(
                 key: ValueKey(s),
                 secondary: ReorderableDragStartListener(index: i, child: const Icon(Icons.drag_handle)),
                 title: Text(name(l, s)),
-                subtitle: fixed ? Text(s == HomeSection.loans ? l.homeLoansAlwaysShown : l.homeCirclesAlwaysShown) : null,
+                subtitle: feature ? Text(s == HomeSection.loans ? l.homeLoansOff : l.homeCirclesOff) : null,
                 value: !layout.hidden.contains(s),
-                onChanged: fixed
-                    ? null
-                    : (on) => AppSettings.setHomeLayout(layout.order, on ? ({...layout.hidden}..remove(s)) : {...layout.hidden, s}),
+                onChanged: (on) => AppSettings.setHomeLayout(layout.order, on ? ({...layout.hidden}..remove(s)) : {...layout.hidden, s}),
               );
             },
           );

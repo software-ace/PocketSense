@@ -132,7 +132,7 @@
   "homePageSubtitle": "Choose what Home shows, and in what order",
   "homePageHint": "Drag a row by its handle to move it. Switch off what you don't need on Home.",
   "homeTotals": "Totals (this month and year)",
-  "homeLoansAlwaysShown": "Always shown: it's the way into Loans",
+  "homeLoansOff": "Switching it off hides Loans; your loans are kept",
   "noTransactionsYet": "No transactions yet",
   "noData": "No data",
   "noExpensesYet": "No expenses yet",
@@ -1451,7 +1451,7 @@
       }
     }
   },
-  "homeCirclesAlwaysShown": "Always shown: it's the way into Savings circles",
+  "homeCirclesOff": "Switching it off hides Savings circles; your circles are kept",
   "vaultCreateTitle": "Set a passphrase",
   "vaultCreateBody": "No system keyring (such as GNOME Keyring or KWallet) is running, so Pocket Sense keeps its encryption keys in a file locked with this passphrase. You'll type it each time you open the app. If you forget it, your data can't be recovered.",
   "vaultUnlockTitle": "Enter your passphrase",

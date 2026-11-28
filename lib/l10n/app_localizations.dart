@@ -638,11 +638,11 @@ abstract class AppLocalizations {
   /// **'Totals (this month and year)'**
   String get homeTotals;
 
-  /// No description provided for @homeLoansAlwaysShown.
+  /// No description provided for @homeLoansOff.
   ///
   /// In en, this message translates to:
-  /// **'Always shown: it\'s the way into Loans'**
-  String get homeLoansAlwaysShown;
+  /// **'Switching it off hides Loans; your loans are kept'**
+  String get homeLoansOff;
 
   /// No description provided for @noTransactionsYet.
   ///
@@ -3554,11 +3554,11 @@ abstract class AppLocalizations {
   /// **'Your {name} payment of {amount} is {when}.'**
   String reminderCircleAmount(String name, String amount, String when);
 
-  /// No description provided for @homeCirclesAlwaysShown.
+  /// No description provided for @homeCirclesOff.
   ///
   /// In en, this message translates to:
-  /// **'Always shown: it\'s the way into Savings circles'**
-  String get homeCirclesAlwaysShown;
+  /// **'Switching it off hides Savings circles; your circles are kept'**
+  String get homeCirclesOff;
 
   /// No description provided for @vaultCreateTitle.
   ///

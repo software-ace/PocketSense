@@ -14,6 +14,7 @@ import 'screens/loans_screen.dart';
 import 'screens/recurring_screen.dart';
 import 'l10n/l10n.dart';
 import 'security/lock_gate.dart';
+import 'settings/app_settings.dart';
 import 'utils/home_widgets.dart';
 import 'utils/reminder_notifications.dart';
 import 'utils/platform.dart';
@@ -167,8 +168,8 @@ class _ShellState extends State<Shell> {
       _Dest(Icons.price_change_rounded, l.navBudgets),
       _Dest(Icons.repeat_rounded, l.navRecurring),
       if (desktop) ...[
-        _Dest(Icons.handshake_outlined, l.loans),
-        _Dest(Icons.groups_outlined, l.circles),
+        _Dest(Icons.handshake_outlined, l.loans, HomeSection.loans),
+        _Dest(Icons.groups_outlined, l.circles, HomeSection.circles),
         _Dest(Icons.account_balance_wallet_outlined, l.accounts),
       ],
     ];
@@ -183,12 +184,26 @@ class _ShellState extends State<Shell> {
   }
 
   Widget _buildDesktop(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: AppSettings.homeLayout,
+      builder: (context, layout, _) => _rail(context, layout.hidden),
+    );
+  }
+
+  /// [_index] counts every desktop page; a feature switched off in
+  /// Settings → Home page leaves its tab out of the rail, and if it was the
+  /// open one, Home shows (and stays, when the feature comes back).
+  Widget _rail(BuildContext context, Set<HomeSection> hidden) {
+    final all = _dests(context, desktop: true);
+    final shown = [for (final (i, d) in all.indexed) if (!hidden.contains(d.section)) i];
+    // No setState: this build already shows Home.
+    if (!shown.contains(_index)) _index = 0;
     return Scaffold(
       body: Row(
         children: [
           NavigationRail(
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
+            selectedIndex: shown.indexOf(_index),
+            onDestinationSelected: (i) => setState(() => _index = shown[i]),
             labelType: NavigationRailLabelType.all,
             leading: Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 8),
@@ -219,7 +234,7 @@ class _ShellState extends State<Shell> {
                 ),
               ),
             ),
-            destinations: _dests(context, desktop: true)
+            destinations: [for (final i in shown) all[i]]
                 .map((d) => NavigationRailDestination(
                       icon: Icon(d.icon),
                       selectedIcon: Icon(d.icon,
@@ -259,5 +274,7 @@ class _ShellState extends State<Shell> {
 class _Dest {
   final IconData icon;
   final String label;
-  const _Dest(this.icon, this.label);
+  /// The feature it opens, which Settings → Home page can switch off.
+  final HomeSection? section;
+  const _Dest(this.icon, this.label, [this.section]);
 }

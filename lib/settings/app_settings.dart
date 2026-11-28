@@ -188,7 +188,7 @@ class AppSettings {
     }
     return (
       order: saved,
-      hidden: {for (final n in hidden ?? const <String>[]) ?byName[n]}..removeAll(alwaysShownSections),
+      hidden: {for (final n in hidden ?? const <String>[]) ?byName[n]},
     );
   }
 
@@ -258,5 +258,7 @@ enum HomeSection { totals, accounts, loans, circles, daily, category, merchant, 
 /// Rail tabs on the desktop, so Home and its settings leave them out there.
 const desktopTabSections = {HomeSection.loans, HomeSection.circles, HomeSection.accounts};
 
-/// Can't be hidden: on a phone their cards are the only way in.
-const alwaysShownSections = {HomeSection.loans, HomeSection.circles};
+/// Whole features, not just cards: hiding one also drops its desktop rail
+/// tab, and on a phone its card is the only way in. Their data, calendar
+/// items and reminders stay.
+const featureSections = {HomeSection.loans, HomeSection.circles};

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_sense/security/app_lock.dart';
+import 'package:pocket_sense/settings/app_settings.dart';
 import 'package:pocket_sense/shell.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -51,5 +52,36 @@ void main() {
     final bar = tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
     expect(bar.items, hasLength(4));
     expect(bar.currentIndex, 0);
+  });
+
+  testWidgets('a feature switched off leaves the rail, and if it was open, Home shows', (tester) async {
+    tester.view.physicalSize = const Size(2800, 1800); // 1400 × 900: the rail
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    addTearDown(() => AppSettings.homeLayout.value = (order: HomeSection.values, hidden: const {}));
+    await tester.pumpWidget(localizedApp(const Shell()));
+    await settleWithDb(tester);
+    final rail = find.byType(NavigationRail);
+    await tester.tap(find.descendant(of: rail, matching: find.text('Savings circles')));
+    await settleWithDb(tester);
+
+    AppSettings.homeLayout.value = (order: HomeSection.values, hidden: featureSections);
+    await settleWithDb(tester);
+    expect(find.descendant(of: rail, matching: find.text('Loans')), findsNothing);
+    expect(find.descendant(of: rail, matching: find.text('Savings circles')), findsNothing);
+    expect(tester.widget<NavigationRail>(rail).selectedIndex, 0, reason: 'Home');
+
+    // Back on, from Home: Home stays, not the tab that was open before.
+    AppSettings.homeLayout.value = (order: HomeSection.values, hidden: const {});
+    await settleWithDb(tester);
+    expect(tester.widget<NavigationRail>(rail).selectedIndex, 0, reason: 'still Home');
+    AppSettings.homeLayout.value = (order: HomeSection.values, hidden: featureSections);
+    await settleWithDb(tester);
+
+    // Accounts, after the hidden tabs, still opens.
+    await tester.tap(find.descendant(of: rail, matching: find.text('Accounts')));
+    await settleWithDb(tester);
+    expect(find.widgetWithText(AppBar, 'Accounts'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
