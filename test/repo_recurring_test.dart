@@ -73,8 +73,8 @@ void main() {
     test('weekly budgets count only this week; monthly count the whole month', () async {
       final food = await repo.insertCategory(name: 'Food', type: 'expense', color: '#000000');
       final fun = await repo.insertCategory(name: 'Fun', type: 'expense', color: '#000000');
-      await repo.insertBudget(categoryId: food, limitFils: 10000, period: 'weekly');
-      await repo.insertBudget(categoryId: fun, limitFils: 50000, period: 'monthly');
+      await repo.insertBudget(categoryIds: [food], limitFils: 10000, period: 'weekly');
+      await repo.insertBudget(categoryIds: [fun], limitFils: 50000, period: 'monthly');
 
       Future<void> spend(int cat, int fils, DateTime day) =>
           repo.insertTransaction(amountFils: fils, type: 'expense', date: day, description: 'x', categoryId: cat);
@@ -86,7 +86,7 @@ void main() {
       await spend(fun, 6000, DateTime(2026, 8, 31)); // last month: excluded
       await repo.insertTransaction(amountFils: 9999, type: 'income', date: DateTime(2026, 9, 22), description: 'refund', categoryId: food);
 
-      final byCat = {for (final p in await repo.budgetProgress(now: now)) p.budget.categoryId: p};
+      final byCat = {for (final p in await repo.budgetProgress(now: now)) p.budget.categoryIds.single: p};
       expect(byCat[food]!.spentFils, 5000);
       expect(byCat[food]!.start, DateTime(2026, 9, 21));
       expect(byCat[fun]!.spentFils, 9000);

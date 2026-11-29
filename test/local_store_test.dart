@@ -39,7 +39,7 @@ void main() {
     final repo = FinanceRepo();
     final cat = await repo.insertCategory(name: 'Food', type: 'expense', color: '#000000');
     await repo.insertTransaction(amountFils: 100, type: 'expense', date: DateTime(2026, 9, 1), description: 'x', categoryId: cat);
-    await repo.insertBudget(categoryId: cat, limitFils: 1000);
+    await repo.insertBudget(categoryIds: [cat], limitFils: 1000);
 
     await repo.deleteCategory(cat);
 
@@ -72,6 +72,7 @@ void main() {
         "category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL, merchant TEXT, notes TEXT, active INTEGER NOT NULL DEFAULT 1)");
     await db.insert('categories', {'name': 'Groceries', 'type': 'expense', 'color': '#22c55e'});
     await db.insert('transactions', {'amount_fils': 500, 'type': 'expense', 'date': '2026-01-01', 'description': 'x', 'merchant': 'Shop', 'category_id': 1});
+    await db.insert('budgets', {'category_id': 1, 'limit_fils': 1000});
 
     await LocalStore.upgrade(db, 1, {'groceries': {'groceries'}});
 
@@ -80,5 +81,7 @@ void main() {
     final tx = (await db.query('transactions')).single;
     expect((tx['amount_fils'], tx['account_id'] != null, tx['uid'] != null), (500, true, true));
     expect(await db.query('circles'), isEmpty, reason: 'and on to v8');
+    final budget = (await db.query('budgets')).single;
+    expect((budget['category_ids'], budget['name']), ('[1]', null), reason: 'v10 lists its one category');
   });
 }

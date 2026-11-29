@@ -8,6 +8,7 @@ import '../widgets/state_views.dart';
 import '../widgets/swipe_delete_background.dart';
 import '../widgets/data_aware.dart';
 import '../utils/format.dart';
+import 'budgets_screen.dart' show budgetLabel;
 import 'csv_actions.dart';
 
 class CategoriesScreen extends StatefulWidget {
@@ -296,6 +297,18 @@ class _CategoryDialogState extends State<_CategoryDialog> {
       }
       if (!mounted) return;
       Navigator.pop(context, true);
+    } on CategoryInBudget catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      // The form stays open, so its type can be set back.
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(ctx.l10n.categoryInBudgetTitle),
+          content: Text(ctx.l10n.categoryInBudgetBody(e.category, budgetLabel(ctx.l10n, e.budget))),
+          actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l10n.gotIt))],
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);

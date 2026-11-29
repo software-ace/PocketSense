@@ -62,10 +62,10 @@ void main() {
     expect(await tester.runAsync(() => FinanceRepo().recurring()), isEmpty);
   });
 
-  testWidgets('budget: category and limit are required', (tester) async {
+  testWidgets('budget: a category and the limit are required', (tester) async {
     await open(tester, const BudgetsScreen(), 'New');
     await save(tester);
-    expect(find.text('Choose a category'), findsOneWidget);
+    expect(find.text('Choose at least one category'), findsOneWidget);
     expect(find.text('Enter an amount'), findsOneWidget);
     expect(await tester.runAsync(() => FinanceRepo().budgets()), isEmpty);
   });

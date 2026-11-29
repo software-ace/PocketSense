@@ -99,11 +99,12 @@ class Backup {
       Isolate.run(() => pbkdf2Sha256(utf8.encode(password), salt, iterations, 32));
 
   /// 2 added loans, 3 accounts and transfers, 4 savings circles, 5
-  /// subcategories (a category's parent_id). An older
+  /// subcategories (a category's parent_id), 6 budgets over several
+  /// categories (category_ids, name). An older
   /// file still imports (its entries go into one Cash account, as on
   /// upgrade); an older app refuses a newer file rather than drop what it
   /// can't hold.
-  static const version = 5;
+  static const version = 6;
 
   // Parents first: this is the insert order, and reversed the delete order.
   static const _tables = ['categories', 'merchants', 'loans', 'circles', 'accounts', 'transactions', 'budgets', 'recurring_expenses', 'transfers'];
@@ -149,6 +150,11 @@ class Backup {
     final direction = r['direction'];
     if (direction != null && direction != 'lent' && direction != 'borrowed') throw BackupException(BackupProblem.badData, '$table: direction $direction');
     if (r['uid'] != null && r['uid'] is! String) throw BackupException(BackupProblem.badData, '$table: uid');
+    final ids = r['category_ids'];
+    if (ids != null && (ids is! String || LocalStore.decodeIds(ids).isEmpty)) {
+      throw BackupException(BackupProblem.badData, '$table: category_ids $ids');
+    }
+    if (table == 'budgets' && r['name'] != null && r['name'] is! String) throw BackupException(BackupProblem.badData, '$table: name');
     // Only known columns: a newer app's extra fields are dropped rather than
     // failing the insert.
     return {for (final e in r.entries) if (columns.contains(e.key)) e.key as String: e.value};
@@ -249,6 +255,9 @@ class Backup {
         }
         // A hand-edited file can link categories any way; the app keeps two levels.
         await store.normalizeCategoriesIn(txn);
+        // A file before 6 has budgets without a list; a hand-edited one may
+        // list categories it doesn't have.
+        await LocalStore.fillBudgetCategoriesIn(txn);
       });
     } catch (e) {
       // Constraint failures (duplicate ids, a budget for a missing category,

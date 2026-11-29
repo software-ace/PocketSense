@@ -809,7 +809,7 @@ abstract class AppLocalizations {
   /// No description provided for @noBudgetsHint.
   ///
   /// In en, this message translates to:
-  /// **'Set a weekly or monthly limit per category to track spending.'**
+  /// **'Set a weekly or monthly limit on one or more categories to track spending.'**
   String get noBudgetsHint;
 
   /// No description provided for @deleteBudgetTitle.
@@ -1049,7 +1049,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteCategoryBody.
   ///
   /// In en, this message translates to:
-  /// **'Transactions tagged with this category will become uncategorized. Budgets for it will be removed. This cannot be undone.'**
+  /// **'Transactions tagged with this category will become uncategorized. It\'s taken out of budgets, and a budget left with no categories is removed. This cannot be undone.'**
   String get deleteCategoryBody;
 
   /// No description provided for @categoriesShown.
@@ -3809,13 +3809,13 @@ abstract class AppLocalizations {
   /// No description provided for @deleteSubcategoryBody.
   ///
   /// In en, this message translates to:
-  /// **'Its transactions and recurring items move to {parent}. Its budget will be removed. This cannot be undone.'**
+  /// **'Its transactions and recurring items move to {parent}. It\'s taken out of budgets, and a budget left with no categories is removed. This cannot be undone.'**
   String deleteSubcategoryBody(String parent);
 
   /// No description provided for @deleteParentCategoryBody.
   ///
   /// In en, this message translates to:
-  /// **'Its subcategories become top-level categories. Transactions tagged with it will become uncategorized, and its budgets will be removed. This cannot be undone.'**
+  /// **'Its subcategories become top-level categories. Transactions tagged with it will become uncategorized. It\'s taken out of budgets, and a budget left with no categories is removed. This cannot be undone.'**
   String get deleteParentCategoryBody;
 
   /// No description provided for @csvProblemParent.
@@ -3949,6 +3949,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transfers added'**
   String get csvSumTransfers;
+
+  /// No description provided for @budgetNameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get budgetNameOptional;
+
+  /// No description provided for @budgetAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get budgetAllCategories;
+
+  /// No description provided for @budgetAllCategoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticks every category you have now. Ones you add later aren\'t included.'**
+  String get budgetAllCategoriesHint;
+
+  /// No description provided for @chooseCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one category'**
+  String get chooseCategories;
+
+  /// A budget over many categories, labelled by the first two: "Food, Transport +3".
+  ///
+  /// In en, this message translates to:
+  /// **'{names} +{count}'**
+  String budgetCategoriesMore(String names, int count);
+
+  /// No description provided for @categoryInBudgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t change the type'**
+  String get categoryInBudgetTitle;
+
+  /// No description provided for @categoryInBudgetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re using {category} in the budget \"{budget}\". Remove it from there first.'**
+  String categoryInBudgetBody(String category, String budget);
+
+  /// No description provided for @gotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get gotIt;
 }
 
 class _AppLocalizationsDelegate

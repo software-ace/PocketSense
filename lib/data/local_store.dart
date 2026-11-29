@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -37,7 +38,7 @@ class LocalStore {
   void notifyChanged() => changes.value++;
 
   static const fileName = 'pocketsense.db';
-  static const schemaVersion = 9;
+  static const schemaVersion = 10;
 
   /// Tables whose rows sync between paired devices, parents first.
   static const syncedTables = ['categories', 'merchants', 'loans', 'circles', 'accounts', 'transactions', 'budgets', 'recurring_expenses', 'transfers'];
@@ -220,6 +221,7 @@ class LocalStore {
     await _upgradeToV7(db, categoryNames[cashNameKey] ?? 'Cash');
     await _upgradeToV8(db, categoryNames, addCategories: false);
     await _upgradeToV9(db);
+    await _upgradeToV10(db);
     // Seeded before v9 made parent_id. Unstamped: every new database links
     // its starter rows the same way, as it names them.
     if (seed) {
@@ -239,6 +241,57 @@ class LocalStore {
     if (from < 7) await _upgradeToV7(db, categoryNames[cashNameKey] ?? 'Cash');
     if (from < 8) await _upgradeToV8(db, categoryNames);
     if (from < 9) await _upgradeToV9(db);
+    if (from < 10) await _upgradeToV10(db);
+  }
+
+  /// v10 lets a budget cover several categories: category_ids, a JSON list
+  /// of the ticked ones, each counting only its own entries (synced as
+  /// category_uids); and an optional name. category_id stays, set to the
+  /// first one, so a phone still on 2.7.0 shows the budget under it.
+  /// A budget from before counted its category's subcategories too, so it
+  /// gets them, as they are today ([fillBudgetCategoriesIn]). Not stamped:
+  /// every device does the same. Safe to run twice.
+  static Future<void> _upgradeToV10(sq.Database db) async {
+    final have = {for (final c in await db.rawQuery('PRAGMA table_info(budgets)')) c['name']};
+    if (!have.contains('category_ids')) await db.execute('ALTER TABLE budgets ADD COLUMN category_ids TEXT');
+    if (!have.contains('name')) await db.execute('ALTER TABLE budgets ADD COLUMN name TEXT');
+    await fillBudgetCategoriesIn(db);
+  }
+
+  /// A budget's category_ids, or none if unset or unreadable.
+  static List<int> decodeIds(Object? text) {
+    if (text is! String) return const [];
+    try {
+      final v = jsonDecode(text);
+      return v is List ? [for (final i in v) if (i is int) i] : const [];
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  static String encodeIds(Iterable<int> ids) => jsonEncode(ids.toSet().toList());
+
+  /// Gives a budget written without category_ids (by the upgrade, an older
+  /// backup, or a phone on 2.7.0) what it meant there: its category and that
+  /// category's subcategories. Also drops ids of categories that are gone;
+  /// one left with none keeps its category_id, which a foreign key keeps
+  /// sound. Not stamped: devices holding the same rows do the same.
+  static Future<void> fillBudgetCategoriesIn(sq.DatabaseExecutor db) async {
+    final cats = await db.query('categories', columns: ['id', 'parent_id'], orderBy: 'id');
+    final known = {for (final c in cats) c['id'] as int};
+    for (final b in await db.query('budgets', columns: ['id', 'category_id', 'category_ids'])) {
+      final first = b['category_id'] as int;
+      final List<int> ids;
+      if (b['category_ids'] == null) {
+        ids = [first, for (final c in cats) if (c['parent_id'] == first) c['id'] as int];
+      } else {
+        final kept = decodeIds(b['category_ids']).where(known.contains).toList();
+        ids = kept.isEmpty ? [first] : kept;
+      }
+      final text = encodeIds(ids);
+      if (text == b['category_ids'] && ids.first == first) continue;
+      await db.update('budgets', {'category_ids': text, 'category_id': ids.first}, where: 'id = ?', whereArgs: [b['id']]);
+    }
   }
 
   /// v9 adds subcategories: a category's parent_id, synced as parent_uid.
@@ -613,7 +666,8 @@ class LocalStore {
   /// silent cascade would leave this device disagreeing with a peer where
   /// the category came back through a later edit): its entries and
   /// recurring items move up to its parent, or are uncategorized if it's
-  /// top-level; its budgets are deleted; its subcategories become top-level.
+  /// top-level; it's taken out of budgets, and a budget left with no
+  /// category is deleted; its subcategories become top-level.
   ///
   /// A child with a newer version in [incoming] (uid → hlc, from the batch
   /// being merged) is changed without a stamp: that version replaces it
@@ -627,11 +681,21 @@ class LocalStore {
         await txn.update(t, {'category_id': parent, if (!replaced(r)) ...stamp()}, where: 'id = ?', whereArgs: [r['id']]);
       }
     }
-    for (final b in await txn.query('budgets', columns: ['uid', 'hlc'], where: 'category_id = ?', whereArgs: [categoryId])) {
-      if (replaced(b)) continue;
-      await txn.insert('tombstones', {'tbl': 'budgets', 'uid': b['uid'], ...stamp()}, conflictAlgorithm: sq.ConflictAlgorithm.replace);
+    // Taken out of every budget's list; a budget left with none goes.
+    for (final b in await txn.query('budgets', columns: ['id', 'uid', 'hlc', 'category_id', 'category_ids'])) {
+      final ids = decodeIds(b['category_ids']);
+      if (!ids.contains(categoryId) && b['category_id'] != categoryId) continue;
+      final rest = [for (final i in ids) if (i != categoryId) i];
+      if (rest.isEmpty) {
+        if (!replaced(b)) {
+          await txn.insert('tombstones', {'tbl': 'budgets', 'uid': b['uid'], ...stamp()}, conflictAlgorithm: sq.ConflictAlgorithm.replace);
+        }
+        await txn.delete('budgets', where: 'id = ?', whereArgs: [b['id']]);
+      } else {
+        await txn.update('budgets', {'category_ids': encodeIds(rest), 'category_id': rest.first, if (!replaced(b)) ...stamp()},
+            where: 'id = ?', whereArgs: [b['id']]);
+      }
     }
-    await txn.delete('budgets', where: 'category_id = ?', whereArgs: [categoryId]);
     for (final c in await txn.query('categories', columns: ['id', 'uid', 'hlc'], where: 'parent_id = ?', whereArgs: [categoryId])) {
       await txn.update('categories', {'parent_id': null, if (!replaced(c)) ...stamp()}, where: 'id = ?', whereArgs: [c['id']]);
     }

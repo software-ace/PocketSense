@@ -45,4 +45,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('In Salary'), findsNWidgets(2), reason: 'the starter Bonus, and Tips');
   });
+
+  testWidgets("a category a budget uses can't change type: it says which budget, and the form stays open", (tester) async {
+    final repo = FinanceRepo();
+    await tester.runAsync(() async {
+      final gym = await repo.insertCategory(name: 'Gym', type: 'expense', color: '#000000');
+      final fun = (await repo.categories()).firstWhere((c) => c.name == 'Entertainment').id;
+      await repo.insertBudget(categoryIds: [fun, gym], limitFils: 1000, name: 'Leisure');
+    });
+    await pumpScreenWithDb(tester, const CategoriesScreen());
+    final list = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Gym'), 300, scrollable: list);
+    await tester.tap(find.text('Gym'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(SegmentedButton<String>), matching: find.text('Income')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await settleWithDb(tester);
+
+    expect(find.text('You\'re using Gym in the budget "Leisure". Remove it from there first.'), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save'), findsOneWidget, reason: 'the form is still open');
+    expect((await tester.runAsync(repo.categories))!.firstWhere((c) => c.name == 'Gym').type, 'expense');
+  });
 }

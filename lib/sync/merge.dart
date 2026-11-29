@@ -14,7 +14,7 @@ class SyncDataException implements Exception {
 /// What sync sends between devices, and how it's merged in. Rows travel
 /// with their uid instead of the local integer id, and with the uids of the
 /// rows they point at (category_uid, loan_uid, circle_uid, account_uid and a transfer's
-/// from_ and to_account_uid) instead of local ids. Each row is
+/// from_ and to_account_uid; a budget's category_uids list) instead of local ids. Each row is
 /// last-writer-wins by its hlc.
 ///
 /// ponytail: last-writer-wins per row, not per field: two devices editing
@@ -45,6 +45,8 @@ class Merge {
                 if (r.containsKey('parent_id')) 'parent_uid': catUid[r['parent_id']],
                 if (r.containsKey('loan_id')) 'loan_uid': loanUid[r['loan_id']],
                 if (r.containsKey('circle_id')) 'circle_uid': circleUid[r['circle_id']],
+                // None: written by an older app, filled in on arrival.
+                if (r['category_ids'] != null) 'category_uids': [for (final id in LocalStore.decodeIds(r['category_ids'])) ?catUid[id]],
                 for (final c in _accountColumns)
                   if (r.containsKey(c)) '${c.substring(0, c.length - 3)}_uid': accountUid[r[c]],
               },
@@ -57,7 +59,7 @@ class Merge {
       });
 
   // Meaningful on this device only; the uid columns above stand in for them.
-  static const _localColumns = {'id', 'seq', 'category_id', 'parent_id', 'loan_id', 'circle_id', ..._accountColumns};
+  static const _localColumns = {'id', 'seq', 'category_id', 'category_ids', 'parent_id', 'loan_id', 'circle_id', ..._accountColumns};
 
   // Columns that point at an account, sent as <name>_uid (account_uid…).
   static const _accountColumns = {'account_id', 'from_account_id', 'to_account_id'};
@@ -118,7 +120,13 @@ class Merge {
             for (final c in _uidColumns) {
               if (r[c] != null && !_isUid(r[c])) throw SyncDataException('$t: $c');
             }
-            return {for (final e in r.entries) if (columns.contains(e.key)) e.key as String: e.value};
+            final list = r['category_uids'];
+            if (list != null && (list is! List || !list.every(_isUid))) throw SyncDataException('$t: category_uids');
+            if (r['name'] != null && r['name'] is! String) throw SyncDataException('$t: name');
+            return {
+              for (final e in r.entries) if (columns.contains(e.key)) e.key as String: e.value,
+              if (t == 'budgets' && list != null) 'category_uids': list,
+            };
           }(),
       ];
     }
@@ -130,6 +138,33 @@ class Merge {
           throw SyncDataException('tombstone'),
     ];
     return (rows: rows, tombstones: tombstones);
+  }
+
+  /// The local category ids a budget [row] from a peer covers. [local] is
+  /// this device's copy, if any. Missing ones (deleted here) are dropped
+  /// and make it [fresh], as does one merged into another by a name clash.
+  /// A row from a phone on 2.7.0 has no list, only its one category: it
+  /// keeps the list here if that has the category, else is [legacy] (the
+  /// category and its subcategories, filled in later).
+  static Future<({List<int> ids, bool fresh, bool legacy})> _budgetCategories(Map<String, Object?> row, Map<String, Object?>? local,
+      Future<int?> Function(String?) categoryId, Map<String, String> alias) async {
+    final list = row['category_uids'];
+    if (list is List) {
+      final ids = <int>[];
+      var fresh = false;
+      for (final u in list.cast<String>()) {
+        final id = await categoryId(u);
+        if (id == null || alias.containsKey(u)) fresh = true;
+        if (id != null && !ids.contains(id)) ids.add(id);
+      }
+      return (ids: ids, fresh: fresh, legacy: false);
+    }
+    final catUid = row['category_uid'] as String?;
+    final id = await categoryId(catUid);
+    if (id == null) return (ids: const <int>[], fresh: true, legacy: false);
+    final here = LocalStore.decodeIds(local?['category_ids']);
+    if (here.contains(id)) return (ids: [id, ...here.where((i) => i != id)], fresh: alias.containsKey(catUid), legacy: false);
+    return (ids: [id], fresh: alias.containsKey(catUid), legacy: true);
   }
 
   /// Merges a peer's [changes] in, in one transaction. Returns how many rows
@@ -158,6 +193,13 @@ class Merge {
           await txn.update(t, {'category_id': to, ...store.stamp()}, where: 'category_id = ?', whereArgs: [from]);
         }
         await txn.update('categories', {'parent_id': to, ...store.stamp()}, where: 'parent_id = ?', whereArgs: [from]);
+        for (final b in await txn.query('budgets', columns: ['id', 'category_ids'])) {
+          final ids = LocalStore.decodeIds(b['category_ids']);
+          if (!ids.contains(from)) continue;
+          final moved = {for (final i in ids) i == from ? to : i}.toList();
+          await txn.update('budgets', {'category_ids': LocalStore.encodeIds(moved), 'category_id': moved.first, ...store.stamp()},
+              where: 'id = ?', whereArgs: [b['id']]);
+        }
       }
 
       // Category uid → the uid it was merged into by a name clash in this
@@ -220,7 +262,7 @@ class Merge {
           if ((await newest(t, uid)).compareTo(r['hlc'] as String) >= 0) continue;
           final values = {
             for (final e in r.entries)
-              if (!_uidColumns.contains(e.key)) e.key: e.value,
+              if (!_uidColumns.contains(e.key) && e.key != 'category_uids') e.key: e.value,
             'seq': store.nextSeq(),
           };
           // Accounts by uid. One deleted here meanwhile: the fallback
@@ -244,23 +286,32 @@ class Merge {
             changed++;
             continue;
           }
-          if (r.containsKey('category_uid')) {
+          if (t == 'budgets') {
+            final local = (await txn.query(t, columns: ['category_ids'], where: 'uid = ?', whereArgs: [uid])).firstOrNull;
+            final picked = await _budgetCategories(r, local, categoryId, alias);
+            // Every one of its categories was deleted here: as on delete,
+            // the budget goes, as a fresh change.
+            if (picked.ids.isEmpty) {
+              await txn.delete(t, where: 'uid = ?', whereArgs: [uid]);
+              await tombstone(t, uid, store.stamp());
+              changed++;
+              continue;
+            }
+            values['category_id'] = picked.ids.first;
+            // null: [LocalStore.fillBudgetCategoriesIn] fills it in below.
+            values['category_ids'] = picked.legacy ? null : LocalStore.encodeIds(picked.ids);
+            // Some were deleted or merged here: a fresh change, so the
+            // devices that still list them agree.
+            if (picked.fresh) values.addAll(store.stamp());
+          } else if (r.containsKey('category_uid')) {
             final catUid = r['category_uid'] as String?;
             final cid = await categoryId(catUid);
-            // Its category was deleted here. As on delete, a budget goes and
-            // an entry or recurring item is uncategorized, both as fresh
-            // changes, so the devices that still have the category agree.
+            // Its category was deleted here. As on delete, an entry or
+            // recurring item is uncategorized, as a fresh change, so the
+            // devices that still have the category agree.
             // shortcut: a deleted subcategory's late entries are uncategorized, not moved to its
             // parent (the tombstone doesn't say which); put the parent uid in the tombstone if that matters.
-            if (cid == null && catUid != null) {
-              if (t == 'budgets') {
-                await txn.delete(t, where: 'uid = ?', whereArgs: [uid]);
-                await tombstone(t, uid, store.stamp());
-                changed++;
-                continue;
-              }
-              values.addAll(store.stamp());
-            }
+            if (cid == null && catUid != null) values.addAll(store.stamp());
             values['category_id'] = cid;
             // Moved to the category that won a clash: a fresh edit, so it
             // overrides the copy the sender is about to uncategorize.
@@ -371,6 +422,8 @@ class Merge {
       // Edits from two devices can each be sound and still make a cycle or
       // a third level together.
       changed += await store.normalizeCategoriesIn(txn);
+      // Budgets from a phone on 2.7.0 get its subcategories, as there.
+      await LocalStore.fillBudgetCategoriesIn(txn);
     });
     if (changed > 0) store.notifyChanged();
     return changed;

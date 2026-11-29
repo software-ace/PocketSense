@@ -202,7 +202,7 @@
   "newBudget": "New budget",
   "editBudget": "Edit budget",
   "noBudgets": "No budgets set",
-  "noBudgetsHint": "Set a weekly or monthly limit per category to track spending.",
+  "noBudgetsHint": "Set a weekly or monthly limit on one or more categories to track spending.",
   "deleteBudgetTitle": "Delete budget for \"{category}\"?",
   "@deleteBudgetTitle": {
     "placeholders": {
@@ -319,7 +319,7 @@
   "hiddenFromList": "Hidden from list",
   "categories": "Categories",
   "categoriesSubtitle": "Income and expense categories",
-  "deleteCategoryBody": "Transactions tagged with this category will become uncategorized. Budgets for it will be removed. This cannot be undone.",
+  "deleteCategoryBody": "Transactions tagged with this category will become uncategorized. It's taken out of budgets, and a budget left with no categories is removed. This cannot be undone.",
   "categoriesShown": "{shown} of {total} categories",
   "@categoriesShown": {
     "placeholders": {
@@ -1580,7 +1580,7 @@
       }
     }
   },
-  "deleteSubcategoryBody": "Its transactions and recurring items move to {parent}. Its budget will be removed. This cannot be undone.",
+  "deleteSubcategoryBody": "Its transactions and recurring items move to {parent}. It's taken out of budgets, and a budget left with no categories is removed. This cannot be undone.",
   "@deleteSubcategoryBody": {
     "placeholders": {
       "parent": {
@@ -1588,7 +1588,7 @@
       }
     }
   },
-  "deleteParentCategoryBody": "Its subcategories become top-level categories. Transactions tagged with it will become uncategorized, and its budgets will be removed. This cannot be undone.",
+  "deleteParentCategoryBody": "Its subcategories become top-level categories. Transactions tagged with it will become uncategorized. It's taken out of budgets, and a budget left with no categories is removed. This cannot be undone.",
   "csvProblemParent": "The parent must be a main category of the same type: one you have, or one this file adds.",
   "csvRuleParent": "parent: optional, the main category this one goes under, by name, of the same type.",
   "catFuel": "Fuel",
@@ -1610,5 +1610,34 @@
   "csvIncludeTransfersHint": "Each one is a transfer row, from account to to_account, so account balances add up in a spreadsheet.",
   "csvRuleTransfer": "A transfer moves money from account to to_account: two different accounts you have. category and merchant are ignored, and description is its note.",
   "csvProblemAccounts": "A transfer needs two different accounts you have, in account and to_account.",
-  "csvSumTransfers": "Transfers added"
+  "csvSumTransfers": "Transfers added",
+  "budgetNameOptional": "Name (optional)",
+  "budgetAllCategories": "All categories",
+  "budgetAllCategoriesHint": "Ticks every category you have now. Ones you add later aren't included.",
+  "chooseCategories": "Choose at least one category",
+  "budgetCategoriesMore": "{names} +{count}",
+  "@budgetCategoriesMore": {
+    "description": "A budget over many categories, labelled by the first two: \"Food, Transport +3\".",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoryInBudgetTitle": "Can't change the type",
+  "categoryInBudgetBody": "You're using {category} in the budget \"{budget}\". Remove it from there first.",
+  "@categoryInBudgetBody": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "gotIt": "Got it"
 }

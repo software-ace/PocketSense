@@ -413,7 +413,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noBudgetsHint =>
-      'حدّد سقفًا أسبوعيًا أو شهريًا لكل فئة لمتابعة إنفاقك.';
+      'حدّد سقفًا أسبوعيًا أو شهريًا لفئة أو أكثر لمتابعة إنفاقك.';
 
   @override
   String deleteBudgetTitle(String category) {
@@ -587,7 +587,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteCategoryBody =>
-      'ستصبح المعاملات المصنّفة بهذه الفئة بلا فئة، وستُحذف ميزانياتها. لا يمكن التراجع عن ذلك.';
+      'ستصبح المعاملات المصنّفة بهذه الفئة بلا فئة، وستُزال من الميزانيات، وتُحذف الميزانية التي لا تبقى فيها أي فئة. لا يمكن التراجع عن ذلك.';
 
   @override
   String categoriesShown(int shown, int total) {
@@ -2570,12 +2570,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String deleteSubcategoryBody(String parent) {
-    return 'ستنتقل معاملاتها وعناصرها المتكررة إلى $parent، وستُحذف ميزانيتها. لا يمكن التراجع عن ذلك.';
+    return 'ستنتقل معاملاتها وعناصرها المتكررة إلى $parent، وستُزال من الميزانيات، وتُحذف الميزانية التي لا تبقى فيها أي فئة. لا يمكن التراجع عن ذلك.';
   }
 
   @override
   String get deleteParentCategoryBody =>
-      'ستصبح فئاتها الفرعية فئات رئيسية، وستصبح المعاملات المصنّفة بها بلا فئة، وستُحذف ميزانياتها. لا يمكن التراجع عن ذلك.';
+      'ستصبح فئاتها الفرعية فئات رئيسية، وستصبح المعاملات المصنّفة بها بلا فئة، وستُزال من الميزانيات، وتُحذف الميزانية التي لا تبقى فيها أي فئة. لا يمكن التراجع عن ذلك.';
 
   @override
   String get csvProblemParent =>
@@ -2647,4 +2647,33 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get csvSumTransfers => 'تحويلات أُضيفت';
+
+  @override
+  String get budgetNameOptional => 'الاسم (اختياري)';
+
+  @override
+  String get budgetAllCategories => 'كل الفئات';
+
+  @override
+  String get budgetAllCategoriesHint =>
+      'تُحدَّد كل فئاتك الحالية، أما الفئات التي تضيفها لاحقًا فلا تُضاف تلقائيًا.';
+
+  @override
+  String get chooseCategories => 'اختر فئة واحدة على الأقل';
+
+  @override
+  String budgetCategoriesMore(String names, int count) {
+    return '$names +$count';
+  }
+
+  @override
+  String get categoryInBudgetTitle => 'لا يمكن تغيير النوع';
+
+  @override
+  String categoryInBudgetBody(String category, String budget) {
+    return 'أنت تستخدم $category في ميزانية «$budget». أزِلها من هناك أولًا.';
+  }
+
+  @override
+  String get gotIt => 'حسنًا';
 }

@@ -54,7 +54,10 @@ Future<Map<String, Object>> snapshot(LocalStore s) async {
         for (final r in await s.db.query(t))
           r['uid']: {
             for (final e in r.entries)
-              if (!{'id', 'seq', 'uid'}.contains(e.key)) e.key: uids[e.key]?[e.value] ?? e.value,
+              if (e.key == 'category_ids')
+                e.key: [for (final id in LocalStore.decodeIds(e.value)) categories[id]]
+              else if (!{'id', 'seq', 'uid'}.contains(e.key))
+                e.key: uids[e.key]?[e.value] ?? e.value,
           },
       },
   };
@@ -337,7 +340,12 @@ void main() {
             case 6 when txs.isNotEmpty:
               await s.deleteRow('transactions', pick(txs));
             case 7 when cats.isNotEmpty:
-              await s.insertRow('budgets', {'category_id': pick(cats), 'limit_fils': rng.nextInt(1000), 'period': 'monthly'});
+              // Half as 2.7.0 wrote them (one category, no list).
+              final picked = [for (var i = rng.nextInt(3); i >= 0; i--) pick(cats)];
+              await s.insertRow('budgets', {
+                'category_id': picked.first, 'limit_fils': rng.nextInt(1000), 'period': 'monthly',
+                if (rng.nextBool()) 'category_ids': LocalStore.encodeIds(picked),
+              });
             case 8 when budgets.isNotEmpty:
               await s.deleteRow('budgets', pick(budgets));
             case 9:
@@ -361,6 +369,81 @@ void main() {
         expect(await snapshot(s), first, reason: 'seed $seed');
       }
     }
+  });
+
+  group('budgets over several categories (#33)', () {
+    Future<int> id(LocalStore s, String name) async => (await s.db.query('categories', where: 'name = ?', whereArgs: [name])).single['id'] as int;
+    Future<List<String>> listed(LocalStore s) async {
+      final names = {for (final c in await s.db.query('categories')) c['id']: c['name'] as String};
+      return [for (final i in LocalStore.decodeIds((await s.db.query('budgets')).single['category_ids'])) names[i]!];
+    }
+
+    test('the list syncs, and a category deleted on one device leaves it on both', () async {
+      final a = await LocalStore.openInMemoryForTest();
+      final b = await LocalStore.openInMemoryForTest();
+      final mesh = Mesh();
+      final food = await category(a, 'Food'), transport = await category(a, 'Transport'), fun = await category(a, 'Fun');
+      await a.insertRow('budgets', {
+        'category_id': food, 'category_ids': LocalStore.encodeIds([food, transport, fun]),
+        'name': 'Most things', 'limit_fils': 1000, 'period': 'monthly',
+      });
+      await mesh.sync(a, b);
+      expect(await listed(b), ['Food', 'Transport', 'Fun']);
+      expect((await b.db.query('budgets')).single['name'], 'Most things');
+
+      await b.deleteRow('categories', await id(b, 'Food'));
+      await mesh.sync(a, b);
+      for (final s in [a, b]) {
+        expect(await listed(s), ['Transport', 'Fun']);
+      }
+      expect(await snapshot(a), await snapshot(b));
+    });
+
+    test('an edit made while apart drops a category the other device deleted', () async {
+      final a = await LocalStore.openInMemoryForTest();
+      final b = await LocalStore.openInMemoryForTest();
+      final mesh = Mesh();
+      final food = await category(a, 'Food'), fun = await category(a, 'Fun');
+      final budget = await a.insertRow('budgets', {'category_id': food, 'category_ids': LocalStore.encodeIds([food, fun]), 'limit_fils': 1, 'period': 'monthly'});
+      await mesh.sync(a, b);
+
+      await b.deleteRow('categories', await id(b, 'Fun'));
+      await later();
+      await a.updateRow('budgets', budget, {'limit_fils': 2});
+      await Mesh().settle([a, b]);
+      for (final s in [a, b]) {
+        expect(await listed(s), ['Food']);
+        expect((await s.db.query('budgets')).single['limit_fils'], 2);
+      }
+      expect(await snapshot(a), await snapshot(b));
+    });
+
+    test('a budget from a phone on 2.7.0 keeps the list here, unless its category changed', () async {
+      final a = await LocalStore.openInMemoryForTest();
+      final b = await LocalStore.openInMemoryForTest();
+      final food = await category(a, 'Food'), fun = await category(a, 'Fun');
+      final car = await category(a, 'Car');
+      await a.insertRow('categories', {'name': 'Fuel', 'type': 'expense', 'color': '#000000', 'parent_id': car});
+      await a.insertRow('budgets', {'category_id': fun, 'category_ids': LocalStore.encodeIds([fun, food]), 'limit_fils': 1, 'period': 'monthly'});
+      await Mesh().sync(a, b);
+
+      // What 2.7.0 sends: no list, no name, one category.
+      final row = Map<String, Object?>.of(((await Merge.changesSince(b, 0))['tables'] as Map)['budgets'].single as Map<String, Object?>)
+        ..remove('category_uids')
+        ..remove('name');
+      Map<String, Object?> old(String hlc, String categoryUid, int limit) => {
+            'tables': {'budgets': [{...row, 'hlc': hlc, 'category_uid': categoryUid, 'limit_fils': limit}]},
+            'tombstones': [],
+          };
+      final uid = {for (final c in await a.db.query('categories')) c['name']: c['uid'] as String};
+
+      await Merge.apply(a, old('900000000000000-0000-0aa', uid['Food']!, 5));
+      expect(await listed(a), ['Food', 'Fun']);
+      expect((await a.db.query('budgets')).single['limit_fils'], 5);
+
+      await Merge.apply(a, old('900000000000001-0000-0aa', uid['Car']!, 5));
+      expect(await listed(a), ['Car', 'Fuel'], reason: 'what a Car budget meant on 2.7.0');
+    });
   });
 
   group('subcategories', () {

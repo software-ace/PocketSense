@@ -13,6 +13,16 @@ String _isoDate(DateTime d) => d.toIso8601String().substring(0, 10);
 
 /// Data-access layer over the on-device [LocalStore]. Screens create one
 /// wherever they need it; it holds no state of its own.
+/// A category's type can't change while a budget lists it.
+class CategoryInBudget implements Exception {
+  CategoryInBudget(this.category, this.budget);
+  final String category;
+  final Budget budget;
+
+  @override
+  String toString() => 'CategoryInBudget($category, budget ${budget.id})';
+}
+
 class FinanceRepo {
   Future<LocalStore> get _db => LocalStore.instance();
 
@@ -38,8 +48,19 @@ class FinanceRepo {
   }
 
   /// As [insertCategory]. Its subcategories follow a change of type.
+  /// Throws [CategoryInBudget] if that would change the type of one a
+  /// budget lists: budgets count expense categories only.
   Future<void> updateCategory(int id, {required String name, required String type, required String color, int? parentId}) async {
     final store = await _db;
+    final cats = await categories();
+    final target = cats.where((c) => c.id == parentId).firstOrNull?.type ?? type;
+    final changing = {for (final c in cats) if ((c.id == id || c.parentId == id) && c.type != target) c.id};
+    if (changing.isNotEmpty) {
+      for (final b in await budgets()) {
+        final used = b.categoryIds.where(changing.contains).firstOrNull;
+        if (used != null) throw CategoryInBudget(cats.firstWhere((c) => c.id == used).name, b);
+      }
+    }
     await store.write((txn) async {
       final t = await _checkParent(txn, id, parentId) ?? type;
       await store.updateIn(txn, 'categories', id, {'name': name, 'type': t, 'color': color, 'parent_id': parentId});
@@ -289,12 +310,22 @@ class FinanceRepo {
     final cats = await categories();
     final catById = {for (final c in cats) c.id: c};
     return rows.map((m) {
-      final c = catById[m['category_id']];
-      return Budget.fromMap({...m, 'category_name': c?.name, 'category_color': c?.color});
+      final ids = LocalStore.decodeIds(m['category_ids']);
+      final picked = [for (final id in ids) ?catById[id]];
+      final name = (m['name'] as String?)?.trim();
+      return Budget(
+        id: m['id'] as int,
+        categoryIds: ids,
+        limitFils: m['limit_fils'] as int,
+        period: m['period'] as String? ?? 'monthly',
+        name: name == null || name.isEmpty ? null : name,
+        categoryNames: [for (final c in picked) c.name],
+        categoryColor: picked.firstOrNull?.color,
+      );
     }).toList();
   }
 
-  /// Budgets with what has been spent in their category during their
+  /// Budgets with what has been spent in their categories during their
   /// own current period (this week for weekly, this month for monthly).
   Future<List<({Budget budget, int spentFils, DateTime start, DateTime end})>> budgetProgress({DateTime? now}) async {
     final at = now ?? DateTime.now();
@@ -305,27 +336,43 @@ class FinanceRepo {
     final from = windows.values.map((w) => w.start).reduce((a, b) => a.isBefore(b) ? a : b);
     final to = windows.values.map((w) => w.end).reduce((a, b) => a.isAfter(b) ? a : b);
     final txs = await transactions(from: from, to: to, type: 'expense', limit: 1 << 30);
-    // A parent's budget counts its subcategories' spending too.
-    final parentOf = {for (final c in await categories()) c.id: c.parentId};
-    bool inBudget(Transaction t, Budget b) => t.categoryId == b.categoryId || (t.categoryId != null && parentOf[t.categoryId] == b.categoryId);
     return [
       for (final b in active)
-        (
-          budget: b,
-          spentFils: txs
-              .where((t) => inBudget(t, b) && !t.date.isBefore(windows[b.id]!.start) && !t.date.isAfter(windows[b.id]!.end))
-              .fold(0, (sum, t) => sum + t.amountFils),
-          start: windows[b.id]!.start,
-          end: windows[b.id]!.end,
-        ),
+        () {
+          // Each category counts only its own entries, and once.
+          final ids = b.categoryIds.toSet();
+          final w = windows[b.id]!;
+          return (
+            budget: b,
+            spentFils: txs
+                .where((t) => ids.contains(t.categoryId) && !t.date.isBefore(w.start) && !t.date.isAfter(w.end))
+                .fold(0, (sum, t) => sum + t.amountFils),
+            start: w.start,
+            end: w.end,
+          );
+        }(),
     ];
   }
 
-  Future<int> insertBudget({required int categoryId, required int limitFils, String period = 'monthly'}) async =>
-      (await _db).insertRow('budgets', {'category_id': categoryId, 'limit_fils': limitFils, 'period': period});
+  /// [categoryIds]: at least one. The first is also written as category_id,
+  /// which is what a phone still on 2.7.0 shows the budget under.
+  Map<String, Object?> _budgetValues(List<int> categoryIds, int limitFils, String period, String? name) {
+    if (categoryIds.isEmpty) throw ArgumentError.value(categoryIds, 'categoryIds', 'at least one');
+    final trimmed = name?.trim();
+    return {
+      'category_id': categoryIds.first,
+      'category_ids': LocalStore.encodeIds(categoryIds),
+      'name': trimmed == null || trimmed.isEmpty ? null : trimmed,
+      'limit_fils': limitFils,
+      'period': period,
+    };
+  }
 
-  Future<void> updateBudget(int id, {required int categoryId, required int limitFils, required String period}) async =>
-      (await _db).updateRow('budgets', id, {'category_id': categoryId, 'limit_fils': limitFils, 'period': period});
+  Future<int> insertBudget({required List<int> categoryIds, required int limitFils, String period = 'monthly', String? name}) async =>
+      (await _db).insertRow('budgets', _budgetValues(categoryIds, limitFils, period, name));
+
+  Future<void> updateBudget(int id, {required List<int> categoryIds, required int limitFils, required String period, String? name}) async =>
+      (await _db).updateRow('budgets', id, _budgetValues(categoryIds, limitFils, period, name));
 
   Future<void> deleteBudget(int id) async {
     final store = await _db;

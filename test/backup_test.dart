@@ -22,7 +22,7 @@ void main() {
     final pay = await repo.insertCategory(name: 'Salary', type: 'income', color: '#16a34a');
     await repo.insertTransaction(amountFils: 3500, type: 'expense', date: DateTime(2026, 9, 28), description: 'Lunch', merchant: 'Reem', categoryId: food);
     await repo.insertTransaction(amountFils: 900000, type: 'income', date: DateTime(2026, 9, 25), description: 'Pay', categoryId: pay);
-    await repo.insertBudget(categoryId: food, limitFils: 100000, period: 'weekly');
+    await repo.insertBudget(categoryIds: [food], limitFils: 100000, period: 'weekly');
     await repo.insertRecurring(description: 'Rent', amountFils: 350000, frequency: 'monthly', anchorDate: DateTime(2026, 10, 1));
   }
 

@@ -63,11 +63,11 @@ void main() {
       expect((await repo.transactions(categoryId: fuel)).map((t) => t.amountFils), [250]);
     });
 
-    test("a parent's budget counts its subcategories; a subcategory's only its own", () async {
-      await repo.insertBudget(categoryId: car, limitFils: 5000);
-      await repo.insertBudget(categoryId: fuel, limitFils: 500);
-      final spent = {for (final p in await repo.budgetProgress(now: day)) p.budget.categoryId: p.spentFils};
-      expect(spent, {car: 1250, fuel: 250});
+    test("a budget's categories each count only their own entries, as ticked", () async {
+      await repo.insertBudget(categoryIds: [car], limitFils: 5000);
+      await repo.insertBudget(categoryIds: [fuel], limitFils: 500);
+      final spent = {for (final p in await repo.budgetProgress(now: day)) p.budget.categoryIds.single: p.spentFils};
+      expect(spent, {car: 1000, fuel: 250});
     });
 
     test('By category shows parents only, with their subcategories in them', () async {
@@ -82,7 +82,7 @@ void main() {
       final fuel = await add('Fuel', parentId: car);
       await spend(250, fuel);
       await repo.insertRecurring(description: 'Fill-up', amountFils: 100, frequency: 'monthly', anchorDate: day, categoryId: fuel);
-      await repo.insertBudget(categoryId: fuel, limitFils: 500);
+      await repo.insertBudget(categoryIds: [fuel], limitFils: 500);
 
       await repo.deleteCategory(fuel);
 

@@ -104,31 +104,34 @@ class Transaction {
       );
 }
 
+/// A spending limit over one or more expense categories. Each one counts
+/// only its own entries, not its subcategories': ticking a parent in the
+/// editor ticks them too, and that list is what's kept.
 class Budget {
   final int id;
-  final int categoryId;
+  final List<int> categoryIds;
   final int limitFils;
   final String period;
-  final String? categoryName;
+
+  /// What the user called it, if anything; otherwise it's labelled by
+  /// [categoryNames].
+  final String? name;
+
+  /// The names of [categoryIds], in order, for the ones still around.
+  final List<String> categoryNames;
+
+  /// The first category's color.
   final String? categoryColor;
 
   Budget({
     required this.id,
-    required this.categoryId,
+    required this.categoryIds,
     required this.limitFils,
     required this.period,
-    this.categoryName,
+    this.name,
+    this.categoryNames = const [],
     this.categoryColor,
   });
-
-  factory Budget.fromMap(Map<String, dynamic> m) => Budget(
-        id: m['id'] as int,
-        categoryId: m['category_id'] as int,
-        limitFils: m['limit_fils'] as int,
-        period: m['period'] as String? ?? 'monthly',
-        categoryName: m['category_name'] as String?,
-        categoryColor: m['category_color'] as String?,
-      );
 }
 
 class RecurringExpense {

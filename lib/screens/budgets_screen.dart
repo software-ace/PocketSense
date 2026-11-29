@@ -14,6 +14,17 @@ import '../widgets/data_aware.dart';
 import 'settings_screen.dart';
 import 'sync_screen.dart';
 
+/// What a budget is called: its name, else its categories ("Food,
+/// Transport", or "Food, Transport +3" past two).
+String budgetLabel(AppLocalizations l, Budget b) {
+  if (b.name != null) return b.name!;
+  final names = b.categoryNames;
+  if (names.isEmpty) return l.category;
+  final comma = l.localeName.startsWith('ar') ? '، ' : ', ';
+  if (names.length <= 2) return names.join(comma);
+  return l.budgetCategoriesMore(names.take(2).join(comma), names.length - 2);
+}
+
 class BudgetsScreen extends StatefulWidget {
   const BudgetsScreen({super.key});
   @override
@@ -75,7 +86,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> with DataAware {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ctx.l10n.deleteBudgetTitle(b.categoryName ?? ctx.l10n.category)),
+        title: Text(ctx.l10n.deleteBudgetTitle(budgetLabel(ctx.l10n, b))),
         content: Text(ctx.l10n.deleteBudgetBody),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.l10n.cancel)),
@@ -151,7 +162,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> with DataAware {
                                           const SizedBox(width: 10),
                                           Expanded(
                                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                              Text(b.categoryName ?? l.category, style: theme.textTheme.titleSmall),
+                                              Text(budgetLabel(l, b), style: theme.textTheme.titleSmall),
                                               Text(_periodLabel(l, p.budget.period, p.start, p.end), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
                                             ]),
                                           ),
@@ -221,7 +232,9 @@ class _BudgetDialog extends StatefulWidget {
 }
 
 class _BudgetDialogState extends State<_BudgetDialog> {
-  late int? _catId = widget.existing?.categoryId;
+  // Each ticked category counts only its own entries.
+  late final Set<int> _picked = {...?widget.existing?.categoryIds};
+  late final _nameCtrl = TextEditingController(text: widget.existing?.name ?? '');
   late final _amtCtrl = TextEditingController(text: widget.existing != null ? amountToInput(widget.existing!.limitFils) : '');
   late String _period = widget.existing?.period ?? 'monthly';
   bool _saving = false;
@@ -229,11 +242,24 @@ class _BudgetDialogState extends State<_BudgetDialog> {
   // Errors show only after a save attempt, then update as the user types.
   var _autovalidate = AutovalidateMode.disabled;
 
+  // Only expense categories make sense for budgets, parents then their
+  // subcategories.
+  late final List<Category> _cats = Category.tree([for (final c in widget.cats) if (c.type == 'expense') c]);
+
   @override
   void dispose() {
+    _nameCtrl.dispose();
     _amtCtrl.dispose();
     super.dispose();
   }
+
+  // Ticking a parent ticks its subcategories too, and unticking unticks
+  // them: a shortcut only, each can still be changed on its own after.
+  void _tick(Category c, bool on) => setState(() {
+        for (final x in [c, ..._cats.where((x) => x.parentId == c.id)]) {
+          on ? _picked.add(x.id) : _picked.remove(x.id);
+        }
+      });
 
   Future<void> _save() async {
     if (_saving) return;
@@ -242,13 +268,15 @@ class _BudgetDialogState extends State<_BudgetDialog> {
       return;
     }
     final fils = parseAmount(_amtCtrl.text)!;
+    // In list order, so the first (what 2.7.0 shows it under) is the top one.
+    final ids = [for (final c in _cats) if (_picked.contains(c.id)) c.id];
     setState(() => _saving = true);
     try {
       final repo = FinanceRepo();
       if (widget.existing == null) {
-        await repo.insertBudget(categoryId: _catId!, limitFils: fils, period: _period);
+        await repo.insertBudget(categoryIds: ids, limitFils: fils, period: _period, name: _nameCtrl.text);
       } else {
-        await repo.updateBudget(widget.existing!.id, categoryId: _catId!, limitFils: fils, period: _period);
+        await repo.updateBudget(widget.existing!.id, categoryIds: ids, limitFils: fils, period: _period, name: _nameCtrl.text);
       }
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -261,48 +289,81 @@ class _BudgetDialogState extends State<_BudgetDialog> {
 
   @override
   Widget build(BuildContext context) {
-    // Only expense categories make sense for budgets. A parent's counts its
-    // subcategories too; a subcategory's, only its own.
-    final expenseCats = Category.tree([for (final c in widget.cats) if (c.type == 'expense') c]);
     final l = context.l10n;
+    final theme = Theme.of(context);
+    final all = _cats.isNotEmpty && _cats.every((c) => _picked.contains(c.id));
     return AlertDialog(
       title: Text(widget.existing == null ? l.newBudget : l.editBudget),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          autovalidateMode: _autovalidate,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          DropdownButtonFormField<int>(
-            initialValue: _catId,
-            decoration: InputDecoration(labelText: l.category),
-            validator: (v) => v == null ? l.chooseCategory : null,
-            items: [
-              for (final c in expenseCats)
-                DropdownMenuItem(value: c.id, child: Padding(padding: EdgeInsetsDirectional.only(start: c.parentId == null ? 0 : 16), child: Text(c.name, overflow: TextOverflow.ellipsis))),
-            ],
-            // The dialog's width, not the longest name's: a long subcategory would overflow it.
-            isExpanded: true,
-            // Not indented once picked.
-            selectedItemBuilder: (_) => [for (final c in expenseCats) Text(c.name, overflow: TextOverflow.ellipsis)],
-            onChanged: (v) => setState(() => _catId = v),
+      content: SizedBox(
+        // As wide as the screen allows, up to a dialog's width.
+        width: 440,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            autovalidateMode: _autovalidate,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TextField(
+                controller: _nameCtrl,
+                decoration: InputDecoration(labelText: l.budgetNameOptional),
+                textCapitalization: TextCapitalization.sentences,
+                maxLength: 60,
+              ),
+              const SizedBox(height: 8),
+              AmountField(
+                controller: _amtCtrl,
+                autofocus: widget.existing == null,
+                label: _period == 'weekly' ? l.weeklyLimit : l.monthlyLimit,
+                onSubmitted: (_) => _save(),
+              ),
+              const SizedBox(height: 16),
+              SegmentedButton<String>(
+                segments: [
+                  ButtonSegment(value: 'monthly', label: Text(l.freqMonthly)),
+                  ButtonSegment(value: 'weekly', label: Text(l.freqWeekly)),
+                ],
+                selected: {_period},
+                onSelectionChanged: (s) => setState(() => _period = s.first),
+              ),
+              const SizedBox(height: 16),
+              FormField<void>(
+                // Only what the list shows: one changed to income since
+                // stays in _picked, hidden, and isn't saved.
+                validator: (_) => _cats.any((c) => _picked.contains(c.id)) ? null : l.chooseCategories,
+                builder: (field) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l.categories, style: theme.textTheme.titleSmall),
+                  if (field.hasError)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(field.errorText!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+                    ),
+                  // A shortcut for ticking each one: what's saved is the list.
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.budgetAllCategories),
+                    subtitle: Text(l.budgetAllCategoriesHint),
+                    value: all,
+                    onChanged: (on) {
+                      setState(() => on ? _picked.addAll(_cats.map((c) => c.id)) : _picked.clear());
+                      field.didChange(null);
+                    },
+                  ),
+                  for (final c in _cats)
+                    CheckboxListTile(
+                      key: ValueKey('budget-cat-${c.id}'),
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsetsDirectional.only(start: c.parentId == null ? 0 : 24),
+                      value: _picked.contains(c.id),
+                      title: Text(c.name, overflow: TextOverflow.ellipsis),
+                      onChanged: (on) {
+                        _tick(c, on ?? false);
+                        field.didChange(null);
+                      },
+                    ),
+                ]),
+              ),
+            ]),
           ),
-          const SizedBox(height: 16),
-          AmountField(
-            controller: _amtCtrl,
-            autofocus: widget.existing == null,
-            label: _period == 'weekly' ? l.weeklyLimit : l.monthlyLimit,
-            onSubmitted: (_) => _save(),
-          ),
-          const SizedBox(height: 16),
-          SegmentedButton<String>(
-            segments: [
-              ButtonSegment(value: 'monthly', label: Text(l.freqMonthly)),
-              ButtonSegment(value: 'weekly', label: Text(l.freqWeekly)),
-            ],
-            selected: {_period},
-            onSelectionChanged: (s) => setState(() => _period = s.first),
-          ),
-          ]),
         ),
       ),
       actions: [
@@ -310,7 +371,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
         if (widget.existing != null && !PlatformUi.isDesktop(context))
           TextButton(
             onPressed: _saving ? null : () => Navigator.pop(context, _BudgetDialog.deleteResult),
-            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
             child: Text(l.delete),
           ),
         TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),

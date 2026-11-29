@@ -57,7 +57,7 @@ A backup is one JSON object:
 ```json
 {
   "format": "pocketsense-backup",
-  "version": 5,
+  "version": 6,
   "exported_at": "2026-11-08T18:00:00.000Z",
   "currency": "JOD",
   "tables": {
@@ -77,7 +77,7 @@ A backup is one JSON object:
 [`demo-backup.json`](demo-backup.json) is a complete example with every table.
 
 - `format` must be `pocketsense-backup`.
-- `version` must be from 1 to 5. A file from a newer app is refused rather than partly read.
+- `version` must be from 1 to 6. A file from a newer app is refused rather than partly read.
 - `currency` is an ISO 4217 code that the app supports. Importing switches the app to it.
 - **Money** (`*_fils`) is a whole number of thousandths of the currency's main unit, whatever the currency: `2750` is 2.750 JOD, or 2.75 USD.
 - **Dates** are `yyyy-MM-dd`. `created_at` is an ISO 8601 timestamp; it orders entries made on the same day.
@@ -97,7 +97,7 @@ Tables and their columns. **Bold** columns are required.
 | `loans` | **`id`**, **`direction`** (`lent`/`borrowed`), **`person`**, `due_date`, `note`, `due_time`, `reminder_days` |
 | `circles` | **`id`**, **`name`**, **`contribution_fils`**, **`rounds`**, **`frequency`** (`weekly`/`biweekly`/`monthly`), **`start_date`**, **`payout_round`**, `note`, `due_time`, `reminder_days` |
 | `transactions` | **`id`**, **`amount_fils`** (positive), **`type`**, **`date`**, **`description`**, `merchant`, `category_id`, `account_id`, `loan_id`, `circle_id`, `created_at` |
-| `budgets` | **`id`**, **`category_id`**, **`limit_fils`**, `period` (`weekly`/`monthly`) |
+| `budgets` | **`id`**, **`category_id`** (the first of `category_ids`), **`limit_fils`**, `period` (`weekly`/`monthly`), `category_ids` (a JSON list of category `id`s in a string, such as `"[1, 2]"`), `name` |
 | `recurring_expenses` | **`id`**, **`description`**, **`amount_fils`**, **`frequency`** (`weekly`/`biweekly`/`monthly`/`quarterly`/`yearly`), **`anchor_date`**, `type`, `category_id`, `merchant`, `notes`, `active` (`0`/`1`), `account_id`, `due_time`, `reminder_days` |
 | `transfers` | **`id`**, **`from_account_id`**, **`to_account_id`**, **`amount_fils`**, **`date`**, `note`, `created_at` |
 
@@ -105,7 +105,9 @@ Tables and their columns. **Bold** columns are required.
 
 A transaction's `merchant` is plain text. The `merchants` table is the list the merchant picker offers.
 
-Subcategories are one level deep. A transaction, budget or recurring item can point at a top-level category or a subcategory; a budget on a top-level category also counts its subcategories' spending. Files from version 4 and older have no `parent_id`, so every category in them is top-level.
+Subcategories are one level deep. A transaction, budget or recurring item can point at a top-level category or a subcategory. Files from version 4 and older have no `parent_id`, so every category in them is top-level.
+
+A budget counts the spending in each category of its `category_ids`, and only there: a parent listed alone doesn't count its subcategories. Categories the file doesn't have are left out of the list. Files from version 5 and older have no `category_ids`: a budget then covers its `category_id` and that category's subcategories, as it did in those versions.
 
 ## Encrypted backup
 

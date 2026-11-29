@@ -408,7 +408,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noBudgetsHint =>
-      'Set a weekly or monthly limit per category to track spending.';
+      'Set a weekly or monthly limit on one or more categories to track spending.';
 
   @override
   String deleteBudgetTitle(String category) {
@@ -573,7 +573,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteCategoryBody =>
-      'Transactions tagged with this category will become uncategorized. Budgets for it will be removed. This cannot be undone.';
+      'Transactions tagged with this category will become uncategorized. It\'s taken out of budgets, and a budget left with no categories is removed. This cannot be undone.';
 
   @override
   String categoriesShown(int shown, int total) {
@@ -2498,12 +2498,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteSubcategoryBody(String parent) {
-    return 'Its transactions and recurring items move to $parent. Its budget will be removed. This cannot be undone.';
+    return 'Its transactions and recurring items move to $parent. It\'s taken out of budgets, and a budget left with no categories is removed. This cannot be undone.';
   }
 
   @override
   String get deleteParentCategoryBody =>
-      'Its subcategories become top-level categories. Transactions tagged with it will become uncategorized, and its budgets will be removed. This cannot be undone.';
+      'Its subcategories become top-level categories. Transactions tagged with it will become uncategorized. It\'s taken out of budgets, and a budget left with no categories is removed. This cannot be undone.';
 
   @override
   String get csvProblemParent =>
@@ -2575,4 +2575,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get csvSumTransfers => 'Transfers added';
+
+  @override
+  String get budgetNameOptional => 'Name (optional)';
+
+  @override
+  String get budgetAllCategories => 'All categories';
+
+  @override
+  String get budgetAllCategoriesHint =>
+      'Ticks every category you have now. Ones you add later aren\'t included.';
+
+  @override
+  String get chooseCategories => 'Choose at least one category';
+
+  @override
+  String budgetCategoriesMore(String names, int count) {
+    return '$names +$count';
+  }
+
+  @override
+  String get categoryInBudgetTitle => 'Can\'t change the type';
+
+  @override
+  String categoryInBudgetBody(String category, String budget) {
+    return 'You\'re using $category in the budget \"$budget\". Remove it from there first.';
+  }
+
+  @override
+  String get gotIt => 'Got it';
 }
