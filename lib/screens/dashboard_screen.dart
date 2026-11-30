@@ -16,6 +16,7 @@ import '../widgets/data_aware.dart';
 import '../settings/manage_accounts_screen.dart';
 import '../settings/app_style.dart';
 import 'accounts_screen.dart';
+import 'chart_drilldown.dart';
 import 'circles_screen.dart';
 import 'loans_screen.dart';
 import 'settings_screen.dart';
@@ -40,8 +41,8 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
   ({int income, int expense})? _month;
   ({int income, int expense})? _year;
   List<Transaction> _recent = [];
-  List<({String? label, int fils, String? color})> _byCategory = [];
-  List<({String? label, int fils})> _byMerchant = [];
+  List<({int? id, String? label, int fils, String? color})> _byCategory = [];
+  List<({String key, String? label, int fils})> _byMerchant = [];
   List<({DateTime month, int income, int expense})> _monthly = [];
   // The month each picker chart shows; one not in here follows the current month.
   final _picked = <_Chart, DateTime>{};
@@ -53,6 +54,8 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
   List<Loan> _loans = [];
   List<Circle> _circles = [];
   List<Account> _accounts = [];
+  // The slice a mouse is over, per pie: named in its middle (desktop).
+  final _hovered = <_Chart, int>{};
 
   @override
   void onDataChanged() => _load();
@@ -74,7 +77,10 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
 
   Future<void> _load() async {
     setState(() {
-      _loading = true;
+      // A reload after a change keeps what's shown, and where Home is
+      // scrolled to: a spinner in its place would jump it back to the top,
+      // behind an open sheet too.
+      _loading = _month == null;
       _error = null;
     });
     try {
@@ -104,9 +110,9 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
         _month = results[0] as ({int income, int expense});
         _year = results[1] as ({int income, int expense});
         _recent = results[2] as List<Transaction>;
-        _byCategory = results[3] as List<({String? label, int fils, String? color})>;
+        _byCategory = results[3] as List<({int? id, String? label, int fils, String? color})>;
         _daily = results[4] as List<({DateTime day, int fils})>;
-        _byMerchant = results[5] as List<({String? label, int fils})>;
+        _byMerchant = results[5] as List<({String key, String? label, int fils})>;
         _monthly = results[6] as List<({DateTime month, int income, int expense})>;
         _pace = results[7] as ({List<int> thisMonth, List<int> lastMonth});
         _weekday = results[8] as List<int>;
@@ -242,9 +248,10 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
     const halves = {HomeSection.category, HomeSection.merchant, HomeSection.pace, HomeSection.weekday};
     Widget card(HomeSection s) => switch (s) {
           HomeSection.daily => _chartCard(theme, l.chartDaily, _buildLineChart()),
-          HomeSection.category => _chartCard(theme, l.chartByCategory, _buildPieChart(_categorySlices()), action: _monthPicker(theme, _Chart.category)),
-          HomeSection.merchant => _chartCard(theme, l.chartByMerchant, _buildPieChart(_merchantSlices()), action: _monthPicker(theme, _Chart.merchant)),
-          HomeSection.monthTotals => _chartCard(theme, l.chartMonthTotals, _buildMonthTotalsChart(), action: _monthPicker(theme, _Chart.totals)),
+          HomeSection.category => _pieCard(theme, l.chartByCategory, _Chart.category, categorySlices(_byCategory, l)),
+          HomeSection.merchant => _pieCard(theme, l.chartByMerchant, _Chart.merchant, merchantSlices(_byMerchant, l)),
+          HomeSection.monthTotals =>
+            _chartCard(theme, l.chartMonthTotals, _buildMonthTotalsChart(), action: _monthPicker(theme, _Chart.totals), height: 280),
           HomeSection.monthly => _chartCard(theme, l.chartMonthly, _buildMonthlyChart()),
           HomeSection.pace => _chartCard(theme, l.chartPace, _buildPaceChart()),
           HomeSection.weekday => _chartCard(theme, l.chartWeekday, _buildWeekdayChart()),
@@ -443,7 +450,16 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
     );
   }
 
-  Widget _chartCard(ThemeData theme, String title, Widget chart, {Widget? action}) {
+  // By Category and By Merchant: as tall as their legend rows, six at most.
+  Widget _pieCard(ThemeData theme, String title, _Chart chart, List<PieSlice> slices) => _chartCard(
+        theme,
+        title,
+        _buildPieChart(chart, slices),
+        action: _monthPicker(theme, chart),
+        height: math.max(200, math.min(slices.length, 6) * _legendRowHeight),
+      );
+
+  Widget _chartCard(ThemeData theme, String title, Widget chart, {Widget? action, double height = 200}) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -455,7 +471,7 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
               ?action,
             ]),
             const SizedBox(height: 12),
-            SizedBox(height: 200, child: chart),
+            SizedBox(height: height, child: chart),
           ],
         ),
       ),
@@ -608,34 +624,33 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
     ]);
   }
 
-  // The picked month's income and spending as a pie with their amounts on it.
+  // The picked month's income and spending as a pie with their amounts on
+  // it. Either one opens its entries.
   Widget _buildMonthTotalsChart() {
     final l = context.l10n;
-    final (:income, :expense) = _pickedTotals;
-    final total = income + expense;
+    final slices = totalsSlices(_pickedTotals, l, Theme.of(context));
+    final total = slices.fold<int>(0, (a, s) => a + s.fils);
     if (total == 0) return Center(child: Text(l.noData));
-    PieChartSectionData slice(int fils, Color color, {bool income = false}) => PieChartSectionData(
-          value: fils.toDouble(),
-          color: color,
-          radius: 54,
+    final hovered = _hovered[_Chart.totals];
+    final shown = [for (final s in slices) if (s.fils > 0) s];
+    PieChartSectionData section(int i, PieSlice s) => PieChartSectionData(
+          value: s.fils.toDouble(),
+          color: s.color,
+          radius: i == hovered ? 59 : 54,
           // Too thin a slice has no room: the legend has its amount too.
-          showTitle: fils / total > 0.12,
+          showTitle: s.fils / total > 0.12,
           // Code and number on two lines, so the amount fits in the ring.
           // + marks income, so the slices don't rely on colour alone.
-          title: formatMoney(fils, showSign: income).replaceFirst('\u00A0', '\n'),
+          title: formatMoney(s.fils, showSign: s.key == 'income').replaceFirst('\u00A0', '\n'),
           titleStyle: TextStyle(
-              fontSize: 10, fontWeight: FontWeight.w600, color: color.computeLuminance() > 0.2 ? Colors.black87 : Colors.white),
+              fontSize: 10, fontWeight: FontWeight.w600, color: s.color.computeLuminance() > 0.2 ? Colors.black87 : Colors.white),
         );
     return Column(children: [
-      Expanded(
-        child: PieChart(PieChartData(
-          sections: [if (income > 0) slice(income, Theme.of(context).income, income: true), if (expense > 0) slice(expense, Theme.of(context).expense)],
-          centerSpaceRadius: 30,
-          sectionsSpace: 2,
-        )),
-      ),
-      const SizedBox(height: 8),
-      _legend([('${l.income}: ${formatMoney(income)}', Theme.of(context).income), ('${l.expense}: ${formatMoney(expense)}', Theme.of(context).expense)]),
+      Expanded(child: _tappablePie(_Chart.totals, shown, [for (final (i, s) in shown.indexed) section(i, s)])),
+      const SizedBox(height: 4),
+      for (final s in slices)
+        _legendRow(s.color, Text('${s.label}: ${formatMoney(s.fils)}', style: const TextStyle(fontSize: 12)),
+            onTap: s.fils > 0 ? () => _openPie(_Chart.totals, s) : null),
     ]);
   }
 
@@ -744,73 +759,128 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
     return nice * mag;
   }
 
-  List<({String label, int fils, Color color})> _categorySlices() => [
-        for (final c in _byCategory) (label: c.label ?? context.l10n.uncategorized, fils: c.fils, color: _hex(c.color)),
-      ];
+  static const _legendRowHeight = 48.0;
 
-  static const _merchantColors = [Color(0xFF4F46E5), Color(0xFF0EA5E9), Color(0xFF10B981), Color(0xFFF59E0B), Color(0xFFEC4899)];
-
-  // The top 5, and everyone else as one slice: a pie can't show dozens.
-  List<({String label, int fils, Color color})> _merchantSlices() {
-    final l = context.l10n;
-    final rest = _byMerchant.skip(5).fold<int>(0, (a, m) => a + m.fils);
-    return [
-      for (final (i, m) in _byMerchant.take(5).indexed)
-        (label: m.label ?? l.noMerchant, fils: m.fils, color: m.label == null ? const Color(0xFF9CA3AF) : _merchantColors[i]),
-      if (rest > 0) (label: l.otherMerchants, fils: rest, color: const Color(0xFF6B7280)),
-    ];
+  // The entries behind [slice], or with none, every slice to pick from.
+  void _openPie(_Chart chart, PieSlice? slice) {
+    final now = DateTime.now();
+    showPieDrilldown(
+      context,
+      kind: switch (chart) { _Chart.category => PieKind.category, _Chart.merchant => PieKind.merchant, _Chart.totals => PieKind.totals },
+      from: _pickedFrom(chart, now),
+      to: _pickedTo(chart, now),
+      slice: slice,
+      desktop: PlatformUi.isDesktop(context),
+    );
   }
 
-  Widget _buildPieChart(List<({String label, int fils, Color color})> slices) {
-    final totalFils = slices.fold<int>(0, (a, b) => a + b.fils);
-    if (totalFils == 0) return Center(child: Text(context.l10n.noExpensesYet));
-
-    final sections = slices.map((item) {
-      final pct = item.fils / totalFils;
-      return PieChartSectionData(
-        value: pct,
-        color: item.color,
-        radius: 55,
-        showTitle: pct > 0.08,
-        title: '${(pct * 100).toInt()}%',
-        // White is unreadable on light slices (amber, sky blue, gray); switch
-        // to dark text there.
-        titleStyle: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: item.color.computeLuminance() > 0.2 ? Colors.black87 : Colors.white),
+  // A legend row is the way into its slice: a full touch target, with a
+  // chevron so it looks like one. Slices can be too thin to tap.
+  Widget _legendRow(Color? color, Widget label, {VoidCallback? onTap}) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _legendRowHeight),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 6, end: 2),
+            child: Row(children: [
+              if (color != null) ...[
+                Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+                const SizedBox(width: 6),
+              ],
+              Expanded(child: label),
+              if (onTap != null) Icon(Icons.chevron_right, size: 18, color: Theme.of(context).colorScheme.outline),
+            ]),
+          ),
+        ),
       );
-    }).toList();
 
-    return Row(
-      children: [
-        Expanded(
-          child: PieChart(
-            PieChartData(
-              sections: sections,
-              centerSpaceRadius: 30,
-              sectionsSpace: 2,
+  // [slices]: one per section, in order. A tap opens its entries; a mouse
+  // over one names it in the middle.
+  Widget _tappablePie(_Chart chart, List<PieSlice> slices, List<PieChartSectionData> sections) {
+    final hovered = _hovered[chart];
+    final named = hovered != null && hovered < slices.length ? slices[hovered] : null;
+    return Stack(alignment: Alignment.center, children: [
+      PieChart(PieChartData(
+        sections: sections,
+        centerSpaceRadius: 30,
+        sectionsSpace: 2,
+        pieTouchData: PieTouchData(touchCallback: (event, response) {
+          final i = response?.touchedSection?.touchedSectionIndex ?? -1;
+          final slice = i >= 0 && i < slices.length ? slices[i] : null;
+          if (event is FlTapUpEvent && slice != null) {
+            _openPie(chart, slice);
+          } else if (event is FlPointerHoverEvent || event is FlPointerExitEvent) {
+            final next = event is FlPointerExitEvent || slice == null ? null : i;
+            if (next != _hovered[chart]) setState(() => next == null ? _hovered.remove(chart) : _hovered[chart] = next);
+          }
+        }),
+      )),
+      if (named != null)
+        IgnorePointer(
+          child: SizedBox(
+            width: 52,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('${named.label}\n${formatMoney(named.fils)}',
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
             ),
           ),
         ),
+    ]);
+  }
+
+  Widget _buildPieChart(_Chart chart, List<PieSlice> slices) {
+    final l = context.l10n;
+    final totalFils = slices.fold<int>(0, (a, b) => a + b.fils);
+    if (totalFils == 0) return Center(child: Text(l.noExpensesYet));
+    final hovered = _hovered[chart];
+
+    final sections = [
+      for (final (i, item) in slices.indexed)
+        PieChartSectionData(
+          value: item.fils / totalFils,
+          color: item.color,
+          radius: i == hovered ? 60 : 55,
+          showTitle: item.fils / totalFils > 0.08,
+          title: '${(item.fils * 100 / totalFils).toInt()}%',
+          // White is unreadable on light slices (amber, sky blue, gray); switch
+          // to dark text there.
+          titleStyle: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: item.color.computeLuminance() > 0.2 ? Colors.black87 : Colors.white),
+        ),
+    ];
+
+    // Six rows fit beside the pie. With more slices: five, and a row that
+    // lists every one, so the thinnest are still reachable.
+    final crowded = slices.length > 6;
+    return Row(
+      children: [
+        Expanded(child: _tappablePie(chart, slices, sections)),
         const SizedBox(width: 12),
-        Flexible(
-          child: ListView.separated(
-            shrinkWrap: true,
-            itemCount: slices.take(6).length,
-            separatorBuilder: (_, _) => const SizedBox(height: 6),
-            itemBuilder: (_, i) {
-              final c = slices[i];
-              return Row(
-                children: [
-                  Container(width: 10, height: 10, decoration: BoxDecoration(color: c.color, borderRadius: BorderRadius.circular(3))),
-                  const SizedBox(width: 6),
+        Expanded(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (final c in crowded ? slices.take(5) : slices)
+              _legendRow(
+                c.color,
+                Row(children: [
                   Expanded(child: Text(c.label, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis)),
+                  const SizedBox(width: 6),
                   Text(formatMoney(c.fils), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                ],
-              );
-            },
-          ),
+                ]),
+                onTap: () => _openPie(chart, c),
+              ),
+            if (crowded)
+              _legendRow(
+                null,
+                // In Arabic, "+6" kept left to right, or the plus lands after the number.
+                Text(l.drillMore(Directionality.of(context) == TextDirection.rtl ? '\u2066+${slices.length - 5}\u2069' : '+${slices.length - 5}'),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.primary)),
+                onTap: () => _openPie(chart, null),
+              ),
+          ]),
         ),
       ],
     );

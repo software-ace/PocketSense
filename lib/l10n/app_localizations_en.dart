@@ -2604,4 +2604,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gotIt => 'Got it';
+
+  @override
+  String drillMore(String count) {
+    return '$count more';
+  }
+
+  @override
+  String drillEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String drillCategoryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories',
+      one: '1 category',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String drillShareOfSpending(int percent, String month) {
+    return '$percent% of $month\'s spending';
+  }
+
+  @override
+  String drillShareOfIncome(int percent, String month) {
+    return '$percent% of $month\'s income';
+  }
+
+  @override
+  String drillNoSubcategory(String category) {
+    return '$category, no subcategory';
+  }
+
+  @override
+  String get drillAll => 'All';
+
+  @override
+  String drillMovedTo(String category) {
+    return 'Moved to $category';
+  }
 }

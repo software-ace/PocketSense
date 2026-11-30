@@ -892,32 +892,36 @@ class FinanceRepo {
     return (income: sum(inc), expense: sum(exp));
   }
 
-  /// Expense fils grouped by category within [from],[to]. Uncategorized
-  /// spending has a null label; the screen names it in the UI language.
-  Future<List<({String? label, int fils, String? color})>> spendingByCategory(
-      DateTime from, DateTime to) async {
-    final txs = await transactions(from: from, to: to, type: 'expense', limit: 1000);
-    // Subcategories count under their parent: the chart shows parents only.
+  /// Expense fils grouped by category within [from],[to], largest first.
+  /// Subcategories count under their parent: [id] is the top-level
+  /// category's, null for uncategorized spending, which has a null label
+  /// too (the screen names it in the UI language).
+  Future<List<({int? id, String? label, int fils, String? color})>> spendingByCategory(DateTime from, DateTime to) async {
+    // All of them: a slice's total must match the entries it opens.
+    final txs = await transactions(from: from, to: to, type: 'expense', limit: 1 << 30);
     final cats = {for (final c in await categories()) c.id: c};
-    final map = <int?, ({String? label, int fils, String? color})>{};
+    final map = <int?, ({int? id, String? label, int fils, String? color})>{};
     for (final t in txs) {
       final c = cats[cats[t.categoryId]?.parentId] ?? cats[t.categoryId];
       final existing = map[c?.id];
-      map[c?.id] = (label: c?.name, fils: (existing?.fils ?? 0) + t.amountFils, color: c?.color);
+      map[c?.id] = (id: c?.id, label: c?.name, fils: (existing?.fils ?? 0) + t.amountFils, color: c?.color);
     }
     return map.values.toList()..sort((a, b) => b.fils.compareTo(a.fils));
   }
 
-  /// Expense fils per merchant, largest first. Names match ignoring case and
-  /// surrounding spaces, and show as last typed; [label] is null for
-  /// expenses without a merchant.
-  Future<List<({String? label, int fils})>> spendingByMerchant(DateTime from, DateTime to) async {
-    final txs = await transactions(from: from, to: to, type: 'expense', limit: 1000);
-    final map = <String, ({String? label, int fils})>{};
+  /// How spending groups by merchant: names match ignoring case and
+  /// surrounding spaces; '' is no merchant.
+  static String merchantKey(String? merchant) => merchant?.trim().toLowerCase() ?? '';
+
+  /// Expense fils per merchant ([merchantKey]), largest first. Names show as
+  /// last typed; [label] is null for expenses without a merchant.
+  Future<List<({String key, String? label, int fils})>> spendingByMerchant(DateTime from, DateTime to) async {
+    final txs = await transactions(from: from, to: to, type: 'expense', limit: 1 << 30);
+    final map = <String, ({String key, String? label, int fils})>{};
     for (final t in txs) {
-      final name = t.merchant?.trim() ?? '';
-      final existing = map[name.toLowerCase()];
-      map[name.toLowerCase()] = (label: existing?.label ?? (name.isEmpty ? null : name), fils: (existing?.fils ?? 0) + t.amountFils);
+      final key = merchantKey(t.merchant);
+      final existing = map[key];
+      map[key] = (key: key, label: existing?.label ?? (key.isEmpty ? null : t.merchant!.trim()), fils: (existing?.fils ?? 0) + t.amountFils);
     }
     return map.values.toList()..sort((a, b) => b.fils.compareTo(a.fils));
   }

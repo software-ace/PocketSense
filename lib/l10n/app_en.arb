@@ -1639,5 +1639,70 @@
       }
     }
   },
-  "gotIt": "Got it"
+  "gotIt": "Got it",
+  "drillMore": "{count} more",
+  "@drillMore": {
+    "description": "A pie legend's last row, for the slices it has no room for. count is \"+6\", already kept left to right.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "drillEntryCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@drillEntryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "drillCategoryCount": "{count, plural, =1{1 category} other{{count} categories}}",
+  "@drillCategoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "drillShareOfSpending": "{percent}% of {month}'s spending",
+  "@drillShareOfSpending": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "drillShareOfIncome": "{percent}% of {month}'s income",
+  "@drillShareOfIncome": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "drillNoSubcategory": "{category}, no subcategory",
+  "@drillNoSubcategory": {
+    "description": "A chip for the entries filed under a category itself, not under one of its subcategories.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "drillAll": "All",
+  "drillMovedTo": "Moved to {category}",
+  "@drillMovedTo": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  }
 }

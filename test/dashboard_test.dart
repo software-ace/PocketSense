@@ -203,4 +203,20 @@ void main() {
       expect(add.top >= transfer.bottom, stacked, reason: 'stacked at $width');
     }
   });
+
+  testWidgets('a change elsewhere reloads Home where it is scrolled to, not back at the top', (tester) async {
+    await tester.runAsync(() => FinanceRepo().insertTransaction(amountFils: 1000, type: 'expense', date: DateTime.now(), description: 'x'));
+    await pumpDashboard(tester);
+    await scrollTo(tester, 'By Merchant');
+    final before = tester.getTopLeft(find.text('By Merchant')).dy;
+
+    await tester.runAsync(() => FinanceRepo().insertTransaction(amountFils: 2000, type: 'expense', date: DateTime.now(), description: 'y'));
+    await tester.pump();
+    // A spinner in Home's place, even briefly, scrolls it back to the top.
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await settleWithDb(tester);
+
+    expect(tester.getTopLeft(find.text('By Merchant')).dy, before);
+    expect(find.text('JOD\u00A03.000'), findsWidgets, reason: 'and it did reload');
+  });
 }

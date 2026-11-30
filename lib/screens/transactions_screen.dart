@@ -225,39 +225,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
 
   Future<void> _addByVoice() => addByVoice(context);
 
-  Future<void> _editTransaction(Transaction t) async {
-    final draft = await _showForm(context, t);
-    if (draft == null || !mounted) return;
-    try {
-      await _repo.updateTransaction(
-        t.id,
-        amountFils: draft.amountFils,
-        type: draft.type,
-        date: draft.date,
-        description: draft.description,
-        merchant: draft.merchant,
-        categoryId: draft.categoryId,
-        accountId: draft.accountId,
-      );
-    } catch (e) {
-      if (mounted) _toast(context.l10n.updateFailed('$e'));
-    }
-  }
+  Future<void> _editTransaction(Transaction t) => editTransaction(context, t);
 
-  Future<bool> _confirmDelete(Transaction t) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(c.l10n.deleteTransactionTitle),
-        content: Text('${t.description.isNotEmpty ? t.description : (t.merchant ?? c.l10n.transactionFallback)} (${formatMoney(t.amountFils)})'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.delete)),
-        ],
-      ),
-    );
-    return ok == true;
-  }
+  Future<bool> _confirmDelete(Transaction t) => confirmDeleteTransaction(context, t);
 
   /// [confirmed]: a swipe already asked (in confirmDismiss).
   Future<void> _delete(Transaction t, {bool confirmed = false}) async {
@@ -465,14 +435,51 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
   Color _catColor(Transaction t) =>
       (AppSettings.appStyle.value == WidgetStyle.lcd ? null : parseHex(t.categoryColor)) ?? Theme.of(context).colorScheme.primary;
 
-  Future<_TxDraft?> _showForm(BuildContext context, Transaction? existing, {String? type}) async {
-    final result = await showModalBottomSheet<_TxDraft>(
-      context: context,
-      isScrollControlled: true,
-      builder: (c) => _TxFormSheet(existing: existing, type: type),
+}
+
+/// Opens [t] in the entry form and saves the changes. Returns the category
+/// it was saved in, or null when the form was closed without saving or the
+/// save failed (said in a snackbar).
+Future<({int? categoryId})?> editTransaction(BuildContext context, Transaction t) async {
+  final draft = await showModalBottomSheet<_TxDraft>(
+    context: context,
+    isScrollControlled: true,
+    builder: (c) => _TxFormSheet(existing: t),
+  );
+  if (draft == null || !context.mounted) return null;
+  final l = context.l10n;
+  try {
+    await FinanceRepo().updateTransaction(
+      t.id,
+      amountFils: draft.amountFils,
+      type: draft.type,
+      date: draft.date,
+      description: draft.description,
+      merchant: draft.merchant,
+      categoryId: draft.categoryId,
+      accountId: draft.accountId,
     );
-    return result;
+    return (categoryId: draft.categoryId);
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.updateFailed('$e'))));
+    return null;
   }
+}
+
+/// Asks before an entry is deleted, naming it and its amount.
+Future<bool> confirmDeleteTransaction(BuildContext context, Transaction t) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(c.l10n.deleteTransactionTitle),
+      content: Text('${t.description.isNotEmpty ? t.description : (t.merchant ?? c.l10n.transactionFallback)} (${formatMoney(t.amountFils)})'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(c.l10n.delete)),
+      ],
+    ),
+  );
+  return ok == true;
 }
 
 /// Opens the new-entry form and saves what it returns; open tabs reload by

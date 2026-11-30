@@ -649,5 +649,13 @@
   "budgetCategoriesMore": "{names} +{count}",
   "categoryInBudgetTitle": "لا يمكن تغيير النوع",
   "categoryInBudgetBody": "أنت تستخدم {category} في ميزانية «{budget}». أزِلها من هناك أولًا.",
-  "gotIt": "حسنًا"
+  "gotIt": "حسنًا",
+  "drillMore": "{count} أخرى",
+  "drillEntryCount": "{count, plural, =0{لا معاملات} =1{معاملة واحدة} =2{معاملتان} few{{count} معاملات} many{{count} معاملة} other{{count} معاملة}}",
+  "drillCategoryCount": "{count, plural, =0{لا فئات} =1{فئة واحدة} =2{فئتان} few{{count} فئات} many{{count} فئة} other{{count} فئة}}",
+  "drillShareOfSpending": "{percent}% من إنفاق {month}",
+  "drillShareOfIncome": "{percent}% من دخل {month}",
+  "drillNoSubcategory": "{category} بلا فئة فرعية",
+  "drillAll": "الكل",
+  "drillMovedTo": "نُقلت إلى {category}"
 }

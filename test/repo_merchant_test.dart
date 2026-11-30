@@ -21,9 +21,9 @@ void main() {
 
     final rows = await repo.spendingByMerchant(DateTime(2026, 9, 20), DateTime(2026, 10, 19));
     expect(rows, [
-      (label: 'Carrefour', fils: 4000),
-      (label: 'Reem', fils: 3500), // as most recently typed
-      (label: null, fils: 1000), // no merchant, blank or missing
+      (key: 'carrefour', label: 'Carrefour', fils: 4000),
+      (key: 'reem', label: 'Reem', fils: 3500), // as most recently typed
+      (key: '', label: null, fils: 1000), // no merchant, blank or missing
     ]);
   });
 }

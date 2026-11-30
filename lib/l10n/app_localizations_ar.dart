@@ -2676,4 +2676,62 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get gotIt => 'حسنًا';
+
+  @override
+  String drillMore(String count) {
+    return '$count أخرى';
+  }
+
+  @override
+  String drillEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count معاملة',
+      many: '$count معاملة',
+      few: '$count معاملات',
+      two: 'معاملتان',
+      one: 'معاملة واحدة',
+      zero: 'لا معاملات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String drillCategoryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فئة',
+      many: '$count فئة',
+      few: '$count فئات',
+      two: 'فئتان',
+      one: 'فئة واحدة',
+      zero: 'لا فئات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String drillShareOfSpending(int percent, String month) {
+    return '$percent% من إنفاق $month';
+  }
+
+  @override
+  String drillShareOfIncome(int percent, String month) {
+    return '$percent% من دخل $month';
+  }
+
+  @override
+  String drillNoSubcategory(String category) {
+    return '$category بلا فئة فرعية';
+  }
+
+  @override
+  String get drillAll => 'الكل';
+
+  @override
+  String drillMovedTo(String category) {
+    return 'نُقلت إلى $category';
+  }
 }

@@ -3997,6 +3997,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Got it'**
   String get gotIt;
+
+  /// A pie legend's last row, for the slices it has no room for. count is "+6", already kept left to right.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String drillMore(String count);
+
+  /// No description provided for @drillEntryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry} other{{count} entries}}'**
+  String drillEntryCount(int count);
+
+  /// No description provided for @drillCategoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 category} other{{count} categories}}'**
+  String drillCategoryCount(int count);
+
+  /// No description provided for @drillShareOfSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {month}\'s spending'**
+  String drillShareOfSpending(int percent, String month);
+
+  /// No description provided for @drillShareOfIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {month}\'s income'**
+  String drillShareOfIncome(int percent, String month);
+
+  /// A chip for the entries filed under a category itself, not under one of its subcategories.
+  ///
+  /// In en, this message translates to:
+  /// **'{category}, no subcategory'**
+  String drillNoSubcategory(String category);
+
+  /// No description provided for @drillAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get drillAll;
+
+  /// No description provided for @drillMovedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {category}'**
+  String drillMovedTo(String category);
 }
 
 class _AppLocalizationsDelegate
