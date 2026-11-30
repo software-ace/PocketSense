@@ -272,7 +272,7 @@ void main() {
     });
     await pumpScreenWithDb(tester, const TransactionsScreen());
     final older = find.text('Show older entries');
-    final list = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+    final list = find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(older, 500, scrollable: list);
     expect(find.text('Oldest'), findsNothing);
 

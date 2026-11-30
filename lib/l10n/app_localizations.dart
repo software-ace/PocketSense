@@ -4045,6 +4045,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Moved to {category}'**
   String drillMovedTo(String category);
+
+  /// No description provided for @dateRangeToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dateRangeToday;
+
+  /// No description provided for @dateLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get dateLast7Days;
+
+  /// No description provided for @dateThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get dateThisMonth;
+
+  /// No description provided for @dateLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get dateLastMonth;
+
+  /// No description provided for @dateLast30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get dateLast30Days;
+
+  /// No description provided for @dateThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get dateThisYear;
+
+  /// No description provided for @dateCustomRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom range…'**
+  String get dateCustomRange;
+
+  /// A day's header in Activity: what was spent that day.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {amount}'**
+  String daySpent(String amount);
+
+  /// A day's header in Activity with the Income filter on: what came in that day.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {amount}'**
+  String dayReceived(String amount);
+
+  /// No description provided for @clearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get clearDate;
 }
 
 class _AppLocalizationsDelegate

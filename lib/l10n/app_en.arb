@@ -1704,5 +1704,31 @@
         "type": "String"
       }
     }
-  }
+  },
+  "dateRangeToday": "Today",
+  "dateLast7Days": "Last 7 days",
+  "dateThisMonth": "This month",
+  "dateLastMonth": "Last month",
+  "dateLast30Days": "Last 30 days",
+  "dateThisYear": "This year",
+  "dateCustomRange": "Custom range…",
+  "daySpent": "Spent {amount}",
+  "@daySpent": {
+    "description": "A day's header in Activity: what was spent that day.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayReceived": "Received {amount}",
+  "@dayReceived": {
+    "description": "A day's header in Activity with the Income filter on: what came in that day.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "clearDate": "Clear date"
 }

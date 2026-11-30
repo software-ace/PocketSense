@@ -2654,4 +2654,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String drillMovedTo(String category) {
     return 'Moved to $category';
   }
+
+  @override
+  String get dateRangeToday => 'Today';
+
+  @override
+  String get dateLast7Days => 'Last 7 days';
+
+  @override
+  String get dateThisMonth => 'This month';
+
+  @override
+  String get dateLastMonth => 'Last month';
+
+  @override
+  String get dateLast30Days => 'Last 30 days';
+
+  @override
+  String get dateThisYear => 'This year';
+
+  @override
+  String get dateCustomRange => 'Custom range…';
+
+  @override
+  String daySpent(String amount) {
+    return 'Spent $amount';
+  }
+
+  @override
+  String dayReceived(String amount) {
+    return 'Received $amount';
+  }
+
+  @override
+  String get clearDate => 'Clear date';
 }

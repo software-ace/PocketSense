@@ -2734,4 +2734,38 @@ class AppLocalizationsAr extends AppLocalizations {
   String drillMovedTo(String category) {
     return 'نُقلت إلى $category';
   }
+
+  @override
+  String get dateRangeToday => 'اليوم';
+
+  @override
+  String get dateLast7Days => 'آخر 7 أيام';
+
+  @override
+  String get dateThisMonth => 'هذا الشهر';
+
+  @override
+  String get dateLastMonth => 'الشهر الماضي';
+
+  @override
+  String get dateLast30Days => 'آخر 30 يومًا';
+
+  @override
+  String get dateThisYear => 'هذه السنة';
+
+  @override
+  String get dateCustomRange => 'فترة مخصصة…';
+
+  @override
+  String daySpent(String amount) {
+    return 'أُنفق $amount';
+  }
+
+  @override
+  String dayReceived(String amount) {
+    return 'وصل $amount';
+  }
+
+  @override
+  String get clearDate => 'مسح التاريخ';
 }

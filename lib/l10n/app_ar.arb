@@ -657,5 +657,15 @@
   "drillShareOfIncome": "{percent}% من دخل {month}",
   "drillNoSubcategory": "{category} بلا فئة فرعية",
   "drillAll": "الكل",
-  "drillMovedTo": "نُقلت إلى {category}"
+  "drillMovedTo": "نُقلت إلى {category}",
+  "dateRangeToday": "اليوم",
+  "dateLast7Days": "آخر 7 أيام",
+  "dateThisMonth": "هذا الشهر",
+  "dateLastMonth": "الشهر الماضي",
+  "dateLast30Days": "آخر 30 يومًا",
+  "dateThisYear": "هذه السنة",
+  "dateCustomRange": "فترة مخصصة…",
+  "daySpent": "أُنفق {amount}",
+  "dayReceived": "وصل {amount}",
+  "clearDate": "مسح التاريخ"
 }

@@ -27,6 +27,10 @@ import 'sync_screen.dart';
 
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
+
+  /// Today, for the Date presets. Tests move it past midnight.
+  @visibleForTesting
+  static DateTime Function() now = DateTime.now;
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
@@ -41,6 +45,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
   // Kept by id: entries store the name, which a rename changes.
   Merchant? _merchant;
   Account? _account;
+  // #38: the days shown, picked from a list or as a custom range. A
+  // preset's dates are worked out again on each load ([_currentRange]).
+  ({String key, DateTime from, DateTime to})? _range;
+  // Each shown day's spending (income with the Income filter), over every
+  // matching entry that day, for its header.
+  Map<DateTime, int> _dayTotals = const {};
   // The Account filter shows once there's more than one, as in the form.
   List<Account> _accounts = const [];
   List<Transaction> _items = [];
@@ -112,11 +122,33 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
     // No spinner here: it shows only before the first load, not per keystroke.
     if (_error != null) setState(() => _error = null);
     try {
+      final q = _searchCtrl.text.trim();
+      final range = _currentRange();
       final items = await _repo.transactions(
-          type: _typeFilter, q: _searchCtrl.text.trim(), categoryId: _category?.id, merchant: _merchant?.name, accountId: _account?.id, limit: _limit);
+          type: _typeFilter,
+          from: range?.from,
+          to: range?.to,
+          q: q,
+          categoryId: _category?.id,
+          merchant: _merchant?.name,
+          accountId: _account?.id,
+          limit: _limit);
+      // The loaded days only, but all of each: the page may stop partway
+      // through its oldest.
+      final totals = items.isEmpty
+          ? const <DateTime, int>{}
+          : await _repo.dailyTotals(
+              type: _typeFilter == 'income' ? 'income' : 'expense',
+              from: items.last.date,
+              to: items.first.date,
+              q: q,
+              categoryId: _category?.id,
+              merchant: _merchant?.name,
+              accountId: _account?.id);
       if (!mounted || load != _loads) return;
       setState(() {
         _items = items;
+        _dayTotals = totals;
         _loading = false;
       });
     } catch (e) {
@@ -144,7 +176,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
   }
 
   bool get _filtered =>
-      _typeFilter != null || _searchCtrl.text.trim().isNotEmpty || _category != null || _merchant != null || _account != null;
+      _typeFilter != null || _searchCtrl.text.trim().isNotEmpty || _category != null || _merchant != null || _account != null || _range != null;
 
   void _setType(String? type) {
     setState(() {
@@ -170,6 +202,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: Wrap(spacing: 8, runSpacing: 8, children: [
+        // Its menu drops from the chip on the desktop, so it needs the chip's place.
+        Builder(
+          builder: (anchor) => chip(l.date, _range == null ? null : _rangeName(_currentRange()!), Icons.calendar_month_outlined, () => _pickDate(anchor), () => _range = null),
+        ),
         chip(l.category, _category?.name, Icons.category_outlined, _pickCategory, () => _category = null),
         chip(l.merchant, _merchant?.name, Icons.storefront_outlined, _pickMerchant, () => _merchant = null),
         if (_accounts.length > 1 || _account != null)
@@ -213,6 +249,131 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
     ]);
     if (picked != null) _setFilter(() => _account = picked);
   }
+  // ── Date (#38) ───────────────────────────────────────────────────────
+
+  /// The ranges offered, from today: the last days up to and including
+  /// today, and whole months and the year, so entries dated later this
+  /// month still show.
+  List<({String key, String label, DateTime from, DateTime to})> _datePresets() {
+    final l = context.l10n;
+    final now = TransactionsScreen.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return [
+      (key: 'today', label: l.dateRangeToday, from: today, to: today),
+      // Today is the 7th: calendar days, so a clock change can't shift it.
+      (key: 'last7', label: l.dateLast7Days, from: DateTime(now.year, now.month, now.day - 6), to: today),
+      (key: 'month', label: l.dateThisMonth, from: DateTime(now.year, now.month), to: DateTime(now.year, now.month + 1, 0)),
+      (key: 'lastMonth', label: l.dateLastMonth, from: DateTime(now.year, now.month - 1), to: DateTime(now.year, now.month, 0)),
+      (key: 'last30', label: l.dateLast30Days, from: DateTime(now.year, now.month, now.day - 29), to: DateTime(now.year, now.month, now.day)),
+      (key: 'year', label: l.dateThisYear, from: DateTime(now.year), to: DateTime(now.year, 12, 31)),
+    ];
+  }
+
+  // "Oct 10 – Oct 20"; with the year when it isn't this one.
+  static String _span(DateTime from, DateTime to) {
+    final year = TransactionsScreen.now().year;
+    final f = from.year == year && to.year == year ? DateFormat.MMMd() : DateFormat.yMMMd();
+    return from == to ? f.format(from) : '${f.format(from)} – ${f.format(to)}';
+  }
+
+  static const _customRange = 'custom';
+
+  /// The days picked, from today for a preset: one picked before midnight
+  /// (or a month's end) moves on with it, as its name says. A custom range
+  /// stays as picked.
+  ({String key, DateTime from, DateTime to})? _currentRange() {
+    final r = _range;
+    if (r == null || r.key == _customRange) return r;
+    final p = _datePresets().firstWhere((p) => p.key == r.key);
+    return (key: p.key, from: p.from, to: p.to);
+  }
+
+  /// What the Date chip says once picked: the month, the custom days, or
+  /// the preset's name.
+  String _rangeName(({String key, DateTime from, DateTime to}) r) => switch (r.key) {
+        'month' || 'lastMonth' => DateFormat.yMMMM().format(r.from),
+        _customRange => _span(r.from, r.to),
+        _ => _datePresets().firstWhere((p) => p.key == r.key).label,
+      };
+
+  /// A list on a phone, a menu under the chip ([anchor]) on the desktop.
+  /// Custom range opens the date-range picker, typed dates on the desktop.
+  Future<void> _pickDate(BuildContext anchor) async {
+    final l = context.l10n;
+    final desktop = PlatformUi.isDesktop(context);
+    final presets = _datePresets();
+    final String? key;
+    if (desktop) {
+      final box = anchor.findRenderObject()! as RenderBox;
+      final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+      final below = box.localToGlobal(Offset(0, box.size.height + 4), ancestor: overlay);
+      key = await showMenu<String>(
+        context: context,
+        position: RelativeRect.fromRect(below & const Size(1, 1), Offset.zero & overlay.size),
+        // Its rows have no width of their own (a label and its dates, spread
+        // apart): without one, the labels squeeze to a letter a line.
+        constraints: const BoxConstraints(minWidth: 360, maxWidth: 440),
+        items: [
+          for (final p in presets)
+            CheckedPopupMenuItem(
+              value: p.key,
+              checked: _range?.key == p.key,
+              child: Row(children: [
+                Expanded(child: Text(p.label)),
+                const SizedBox(width: 16),
+                Text(_span(p.from, p.to), style: Theme.of(context).textTheme.bodySmall),
+              ]),
+            ),
+          const PopupMenuDivider(),
+          CheckedPopupMenuItem(value: _customRange, checked: _range?.key == _customRange, child: Text(l.dateCustomRange)),
+        ],
+      );
+    } else {
+      key = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        // Taller than half the screen when it needs to be, and scrolls past that.
+        isScrollControlled: true,
+        builder: (c) {
+          final theme = Theme.of(c);
+          Widget option(String k, String label, String? span) => ListTile(
+                leading: Icon(_range?.key == k ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: _range?.key == k ? theme.colorScheme.primary : null),
+                title: Text(label),
+                trailing: span == null ? null : Text(span, style: theme.textTheme.bodySmall),
+                onTap: () => Navigator.pop(c, k),
+              );
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 8), child: Text(l.date, style: theme.textTheme.titleMedium)),
+                for (final p in presets) option(p.key, p.label, _span(p.from, p.to)),
+                option(_customRange, l.dateCustomRange, null),
+              ]),
+            ),
+          );
+        },
+      );
+    }
+    if (key == null || !mounted) return;
+    if (key != _customRange) {
+      final p = presets.firstWhere((p) => p.key == key);
+      _setFilter(() => _range = (key: p.key, from: p.from, to: p.to));
+      return;
+    }
+    final now = TransactionsScreen.now();
+    final current = _currentRange();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 5, 12, 31),
+      initialDateRange: current == null ? null : DateTimeRange(start: current.from, end: current.to),
+      initialEntryMode: desktop ? DatePickerEntryMode.input : DatePickerEntryMode.calendar,
+    );
+    if (picked == null || !mounted) return;
+    _setFilter(() => _range = (key: _customRange, from: DateUtils.dateOnly(picked.start), to: DateUtils.dateOnly(picked.end)));
+  }
+
 
   Future<T?> _pickFrom<T>(String title, List<_Option<T>> options) => showModalBottomSheet<T>(
         context: context,
@@ -342,81 +503,157 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
     }
     if (_items.isEmpty) return EmptyView(icon: Icons.receipt_long, title: context.l10n.noTransactionsYet, subtitle: context.l10n.noTransactionsHint);
 
-    if (desktop) return _dataTable(theme);
+    if (desktop) return _table(theme);
     return _mobileList(theme);
   }
 
-  Widget _dataTable(ThemeData theme) {
+  // Entries by day, newest first, as loaded.
+  List<(DateTime, List<Transaction>)> _days() {
+    final days = <(DateTime, List<Transaction>)>[];
+    for (final t in _items) {
+      final d = DateUtils.dateOnly(t.date);
+      if (days.isEmpty || days.last.$1 != d) days.add((d, []));
+      days.last.$2.add(t);
+    }
+    return days;
+  }
+
+  /// A day's header, pinned while its entries scroll under it: the date,
+  /// and what was spent that day (received, with the Income filter).
+  Widget _dayHeader(DateTime day, {required bool desktop}) {
     final l = context.l10n;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.vertical,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          DataTable(
-          headingRowHeight: 44,
-          dataRowMinHeight: 48,
-          dataRowMaxHeight: 56,
-          columns: [
-            DataColumn(label: Text(l.date)),
-            DataColumn(label: Text(l.description)),
-            DataColumn(label: Text(l.category)),
-            DataColumn(label: Text(l.merchant)),
-            DataColumn(label: Text(l.type)),
-            DataColumn(label: Align(alignment: AlignmentDirectional.centerEnd, child: Text(l.amount))),
-            DataColumn(label: SizedBox(width: 72)),
-          ],
-          rows: _items.map((t) {
-            final fmt = DateFormat.yMMMd();
-            return DataRow(cells: [
-              DataCell(Text(fmt.format(t.date), style: const TextStyle(fontSize: 13))),
-              DataCell(Text(t.description.isNotEmpty ? t.description : (t.merchant ?? context.l10n.transactionFallback), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis, maxLines: 1)),
-              DataCell(Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: _catColor(t).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)), child: Text(t.categoryName ?? l.uncategorized, style: TextStyle(fontSize: 12, color: _catColor(t))))),
-              DataCell(Text(t.merchant ?? '—', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis, maxLines: 1)),
-              DataCell(Text(t.type == 'income' ? l.income : l.expense, style: TextStyle(fontSize: 12, color: t.type == 'income' ? Theme.of(context).income : Theme.of(context).expense))),
-              DataCell(Align(alignment: AlignmentDirectional.centerEnd, child: Text(formatMoney(t.amountFils, showSign: t.type == 'income'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.type == 'income' ? Theme.of(context).income : null)))),
-              DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(icon: const Icon(Icons.edit_outlined, size: 18), tooltip: l.edit, onPressed: () => _editTransaction(t), visualDensity: VisualDensity.compact),
-                IconButton(icon: const Icon(Icons.delete_outline, size: 18), tooltip: l.delete, onPressed: () => _delete(t), visualDensity: VisualDensity.compact),
-              ])),
-            ]);
-          }).toList(),
-          ),
-          if (_more) _olderButton(),
-        ]),
+    final total = _dayTotals[day] ?? 0;
+    final now = DateTime.now();
+    final name = (desktop ? DateFormat.yMMMMEEEEd() : (day.year == now.year ? DateFormat.MMMEd() : DateFormat.yMMMEd())).format(day);
+    return SliverPersistentHeader(
+      pinned: true,
+      delegate: _DayHeader(
+        day: name,
+        total: total == 0 ? null : (_typeFilter == 'income' ? l.dayReceived : l.daySpent)(formatMoney(total)),
+        // Tall enough for the system's text size.
+        height: MediaQuery.textScalerOf(context).scale(20) + 16,
+        padding: 16,
       ),
     );
   }
 
-  Widget _mobileList(ThemeData theme) {
-    return ListView.builder(
-      // Room below the last row so the floating add button never covers it.
-      padding: const EdgeInsets.only(bottom: 88),
-      itemCount: _items.length + (_more ? 1 : 0),
-      itemBuilder: (_, i) {
-        if (i == _items.length) return _olderButton();
-        final t = _items[i];
-        return Dismissible(
-          key: ValueKey(t.id),
-          direction: DismissDirection.endToStart,
-          background: const SwipeDeleteBackground(),
-          // Asked before the row leaves: Cancel keeps it in place.
-          confirmDismiss: (_) => _confirmDelete(t),
-          onDismissed: (_) {
-            setState(() => _items.remove(t));
-            _delete(t, confirmed: true);
-          },
-          child: ListTile(
-            onTap: () => _editTransaction(t),
-            onLongPress: () => _mobileActionSheet(t),
-            leading: CircleAvatar(radius: 18, backgroundColor: _catColor(t).withValues(alpha: 0.15), child: Text(t.categoryName?.isNotEmpty == true ? t.categoryName![0].toUpperCase() : '•', style: TextStyle(color: _catColor(t)))),
-            title: Text(t.description.isNotEmpty ? t.description : (t.merchant ?? context.l10n.transactionFallback)),
-            subtitle: Text(formatDate(t.date)),
-            trailing: Text(formatMoney(t.amountFils, showSign: t.type == 'income'), style: TextStyle(fontWeight: FontWeight.w600, color: t.type == 'income' ? Theme.of(context).income : null)),
+  // The desktop's table. Description gets the room a Date column had: the
+  // day rows carry the date.
+  Widget _table(ThemeData theme) {
+    final l = context.l10n;
+    Widget row(List<Widget> cells, {double height = 48}) => SizedBox(
+          height: height,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(children: [
+              Expanded(flex: 22, child: cells[0]),
+              const SizedBox(width: 16),
+              Expanded(flex: 12, child: cells[1]),
+              const SizedBox(width: 16),
+              Expanded(flex: 12, child: cells[2]),
+              const SizedBox(width: 16),
+              SizedBox(width: 80, child: cells[3]),
+              const SizedBox(width: 16),
+              SizedBox(width: 130, child: Align(alignment: AlignmentDirectional.centerEnd, child: cells[4])),
+              SizedBox(width: 88, child: cells[5]),
+            ]),
           ),
         );
-      },
+    final head = theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final line = BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5));
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        row([Text(l.description, style: head), Text(l.category, style: head), Text(l.merchant, style: head), Text(l.type, style: head), Text(l.amount, style: head), const SizedBox()],
+            height: 44),
+        const Divider(height: 1),
+        Expanded(
+          child: CustomScrollView(slivers: [
+            for (final (day, entries) in _days())
+              SliverMainAxisGroup(slivers: [
+                _dayHeader(day, desktop: true),
+                SliverList.builder(
+                  itemCount: entries.length,
+                  itemBuilder: (_, i) {
+                    final t = entries[i];
+                    final income = t.type == 'income';
+                    return DecoratedBox(
+                      decoration: BoxDecoration(border: Border(bottom: line)),
+                      child: row([
+                        Text(t.description.isNotEmpty ? t.description : (t.merchant ?? l.transactionFallback),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis, maxLines: 1),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(color: _catColor(t).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+                            child: Text(t.categoryName ?? l.uncategorized,
+                                style: TextStyle(fontSize: 12, color: _catColor(t)), overflow: TextOverflow.ellipsis, maxLines: 1),
+                          ),
+                        ),
+                        Text(t.merchant ?? '—', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis, maxLines: 1),
+                        Text(income ? l.income : l.expense, style: TextStyle(fontSize: 12, color: income ? theme.income : theme.expense)),
+                        Text(formatMoney(t.amountFils, showSign: income),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: income ? theme.income : null)),
+                        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                          IconButton(icon: const Icon(Icons.edit_outlined, size: 18), tooltip: l.edit, onPressed: () => _editTransaction(t), visualDensity: VisualDensity.compact),
+                          IconButton(icon: const Icon(Icons.delete_outline, size: 18), tooltip: l.delete, onPressed: () => _delete(t), visualDensity: VisualDensity.compact),
+                        ]),
+                      ]),
+                    );
+                  },
+                ),
+              ]),
+            if (_more) SliverToBoxAdapter(child: _olderButton()),
+          ]),
+        ),
+      ]),
     );
+  }
+
+  Widget _mobileList(ThemeData theme) {
+    final l = context.l10n;
+    return CustomScrollView(slivers: [
+      for (final (day, entries) in _days())
+        SliverMainAxisGroup(slivers: [
+          _dayHeader(day, desktop: false),
+          SliverList.builder(
+            itemCount: entries.length,
+            itemBuilder: (_, i) {
+              final t = entries[i];
+              final merchant = t.merchant?.trim() ?? '';
+              return Dismissible(
+                key: ValueKey(t.id),
+                direction: DismissDirection.endToStart,
+                background: const SwipeDeleteBackground(),
+                // Asked before the row leaves: Cancel keeps it in place.
+                confirmDismiss: (_) => _confirmDelete(t),
+                onDismissed: (_) {
+                  setState(() => _items.remove(t));
+                  _delete(t, confirmed: true);
+                },
+                child: ListTile(
+                  onTap: () => _editTransaction(t),
+                  onLongPress: () => _mobileActionSheet(t),
+                  leading: CircleAvatar(
+                      radius: 18,
+                      backgroundColor: _catColor(t).withValues(alpha: 0.15),
+                      child: Text(t.categoryName?.isNotEmpty == true ? t.categoryName![0].toUpperCase() : '•', style: TextStyle(color: _catColor(t)))),
+                  title: Text(t.description.isNotEmpty ? t.description : (t.merchant ?? l.transactionFallback)),
+                  // The day's header has the date.
+                  subtitle: Text([t.categoryName ?? l.uncategorized, if (merchant.isNotEmpty) merchant].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  trailing: Text(formatMoney(t.amountFils, showSign: t.type == 'income'),
+                      style: TextStyle(fontWeight: FontWeight.w600, color: t.type == 'income' ? theme.income : null)),
+                ),
+              );
+            },
+          ),
+        ]),
+      if (_more) SliverToBoxAdapter(child: _olderButton()),
+      // Room below the last row so the floating add button never covers it.
+      const SliverToBoxAdapter(child: SizedBox(height: 88)),
+    ]);
   }
 
   void _mobileActionSheet(Transaction t) {
@@ -768,4 +1005,37 @@ class _FilterPickerState<T> extends State<_FilterPicker<T>> {
       ),
     );
   }
+}
+
+/// A day's header in Activity: its date, and the day's total if any.
+class _DayHeader extends SliverPersistentHeaderDelegate {
+  _DayHeader({required this.day, required this.total, required this.height, required this.padding});
+  final String day;
+  final String? total;
+  final double height, padding;
+
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Container(
+        height: height,
+        color: theme.colorScheme.surfaceContainer,
+        padding: EdgeInsets.symmetric(horizontal: padding),
+        child: Row(children: [
+          Expanded(child: Text(day, style: theme.textTheme.labelLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (total != null) Text(total!, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_DayHeader old) => old.day != day || old.total != total || old.height != height || old.padding != padding;
 }

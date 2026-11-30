@@ -197,7 +197,51 @@ class FinanceRepo {
     int limit = 200,
   }) async {
     final store = await _db;
-    var where = <String>[];
+    final f = _entryFilter(
+        type: type, from: from, to: to, q: q, loanId: loanId, circleId: circleId, accountId: accountId, categoryId: categoryId, merchant: merchant);
+    // Newest first, sorted and cut by SQLite: Home wants 8 and Activity 200
+    // of maybe 20,000. Same-day entries by entry time (stored as UTC ISO
+    // text, so it sorts as text); rows without one last.
+    final rows = await store.selectRows('transactions',
+        where: f.where, whereArgs: f.args, orderBy: 'date DESC, created_at IS NULL, created_at DESC, id DESC', limit: limit);
+    final catById = {for (final c in await categories()) c.id: c};
+    return [
+      for (final m in rows)
+        Transaction.fromMap({...m, 'category_name': catById[m['category_id']]?.name, 'category_color': catById[m['category_id']]?.color}),
+    ];
+  }
+
+  /// The fils of [type] entries on each day from [from] to [to] that match
+  /// the same filters as [transactions], keyed by the day. Every match
+  /// counts, not only the ones a page of [transactions] holds.
+  Future<Map<DateTime, int>> dailyTotals({
+    required String type,
+    DateTime? from,
+    DateTime? to,
+    String? q,
+    int? accountId,
+    int? categoryId,
+    String? merchant,
+  }) async {
+    final store = await _db;
+    final f = _entryFilter(type: type, from: from, to: to, q: q, accountId: accountId, categoryId: categoryId, merchant: merchant);
+    final rows = await store.db.rawQuery(
+        'SELECT date, SUM(amount_fils) AS fils FROM transactions${f.where == null ? '' : ' WHERE ${f.where}'} GROUP BY date', f.args);
+    return {for (final r in rows) DateTime.parse(r['date'] as String): r['fils'] as int};
+  }
+
+  ({String? where, List<Object?> args}) _entryFilter({
+    String? type,
+    DateTime? from,
+    DateTime? to,
+    String? q,
+    int? loanId,
+    int? circleId,
+    int? accountId,
+    int? categoryId,
+    String? merchant,
+  }) {
+    final where = <String>[];
     final args = <Object?>[];
     if (type != null) {
       where.add('type = ?');
@@ -238,17 +282,7 @@ class FinanceRepo {
       where.add('merchant = ? COLLATE NOCASE');
       args.add(merchant);
     }
-    final w = where.isEmpty ? null : where.join(' AND ');
-    // Newest first, sorted and cut by SQLite: Home wants 8 and Activity 200
-    // of maybe 20,000. Same-day entries by entry time (stored as UTC ISO
-    // text, so it sorts as text); rows without one last.
-    final rows = await store.selectRows('transactions',
-        where: w, whereArgs: args, orderBy: 'date DESC, created_at IS NULL, created_at DESC, id DESC', limit: limit);
-    final catById = {for (final c in await categories()) c.id: c};
-    return [
-      for (final m in rows)
-        Transaction.fromMap({...m, 'category_name': catById[m['category_id']]?.name, 'category_color': catById[m['category_id']]?.color}),
-    ];
+    return (where: where.isEmpty ? null : where.join(' AND '), args: args);
   }
 
   Future<int> insertTransaction({
