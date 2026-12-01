@@ -98,7 +98,7 @@ Tables and their columns. **Bold** columns are required.
 | `circles` | **`id`**, **`name`**, **`contribution_fils`**, **`rounds`**, **`frequency`** (`weekly`/`biweekly`/`monthly`), **`start_date`**, **`payout_round`**, `note`, `due_time`, `reminder_days` |
 | `transactions` | **`id`**, **`amount_fils`** (positive), **`type`**, **`date`**, **`description`**, `merchant`, `category_id`, `account_id`, `loan_id`, `circle_id`, `created_at` |
 | `budgets` | **`id`**, **`category_id`** (the first of `category_ids`), **`limit_fils`**, `period` (`weekly`/`monthly`), `category_ids` (a JSON list of category `id`s in a string, such as `"[1, 2]"`), `name` |
-| `recurring_expenses` | **`id`**, **`description`**, **`amount_fils`**, **`frequency`** (`weekly`/`biweekly`/`monthly`/`quarterly`/`yearly`), **`anchor_date`**, `type`, `category_id`, `merchant`, `notes`, `active` (`0`/`1`), `account_id`, `due_time`, `reminder_days` |
+| `recurring_expenses` | **`id`**, **`description`**, **`amount_fils`**, **`frequency`** (`weekly`/`biweekly`/`monthly`/`quarterly`/`yearly`), **`anchor_date`**, `type`, `category_id`, `merchant`, `notes`, `active` (`0`/`1`), `account_id`, `due_time`, `reminder_days`, `auto_post` (`0`/`1`: added to Activity on each due date by itself, `1` if missing), `auto_from` (local `yyyy-MM-ddTHH:mm:ss`: only dates due after it are added; missing means from when the file is imported) |
 | `transfers` | **`id`**, **`from_account_id`**, **`to_account_id`**, **`amount_fils`**, **`date`**, `note`, `created_at` |
 
 `due_time` is the time of day in minutes after midnight (`1080` is 18:00). `reminder_days` is how many days before to remind (`0` means on the day). An empty value means no reminder.

@@ -148,7 +148,7 @@
   "inactive": "غير نشط",
   "paused": "متوقف مؤقتًا",
   "postAsTransaction": "تسجيل كمعاملة",
-  "postAsTransactionHint": "يُسجَّل اليوم في الحركات",
+  "postAsTransactionHint": "يُسجَّل في الحركات اليوم بدلًا من موعده القادم",
   "recurringSuffix": "{name} (متكرر)",
   "newRecurringItem": "عنصر متكرر جديد",
   "editRecurringItem": "تعديل العنصر المتكرر",
@@ -667,5 +667,8 @@
   "dateCustomRange": "فترة مخصصة…",
   "daySpent": "أُنفق {amount}",
   "dayReceived": "وصل {amount}",
-  "clearDate": "مسح التاريخ"
+  "clearDate": "مسح التاريخ",
+  "autoAdd": "إضافة تلقائية",
+  "autoAddHint": "في كل موعد استحقاق، وعند وقته، يُضاف إلى الحركات تلقائيًا. المواعيد التي سبقت تشغيله لا تُضاف.",
+  "autoAddShort": "تلقائي"
 }

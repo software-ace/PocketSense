@@ -38,7 +38,7 @@ class LocalStore {
   void notifyChanged() => changes.value++;
 
   static const fileName = 'pocketsense.db';
-  static const schemaVersion = 10;
+  static const schemaVersion = 11;
 
   /// Tables whose rows sync between paired devices, parents first.
   static const syncedTables = ['categories', 'merchants', 'loans', 'circles', 'accounts', 'transactions', 'budgets', 'recurring_expenses', 'transfers'];
@@ -222,6 +222,7 @@ class LocalStore {
     await _upgradeToV8(db, categoryNames, addCategories: false);
     await _upgradeToV9(db);
     await _upgradeToV10(db);
+    await _upgradeToV11(db);
     // Seeded before v9 made parent_id. Unstamped: every new database links
     // its starter rows the same way, as it names them.
     if (seed) {
@@ -242,7 +243,31 @@ class LocalStore {
     if (from < 8) await _upgradeToV8(db, categoryNames);
     if (from < 9) await _upgradeToV9(db);
     if (from < 10) await _upgradeToV10(db);
+    if (from < 11) await _upgradeToV11(db);
   }
+
+  /// v11 (#39) adds recurring items to Activity on their due dates, by
+  /// themselves: auto_post (1: on, the default) and auto_from, the moment
+  /// that started, as local `yyyy-MM-ddTHH:mm:ss`. Only occurrences due
+  /// after it are added, so turning it on (here, by upgrading) never fills
+  /// in the past. Not stamped: each device starts on its own update day,
+  /// and an occurrence added by either is the same entry ([recurringEntryUid]).
+  /// Safe to run twice.
+  static Future<void> _upgradeToV11(sq.Database db) async {
+    final have = {for (final c in await db.rawQuery('PRAGMA table_info(recurring_expenses)')) c['name']};
+    if (!have.contains('auto_post')) await db.execute('ALTER TABLE recurring_expenses ADD COLUMN auto_post INTEGER NOT NULL DEFAULT 1');
+    if (!have.contains('auto_from')) await db.execute('ALTER TABLE recurring_expenses ADD COLUMN auto_from TEXT');
+    await db.update('recurring_expenses', {'auto_from': localStamp(DateTime.now())}, where: 'auto_from IS NULL');
+  }
+
+  /// A recurring item's entry for its occurrence on [day]: the same uid on
+  /// every device, so one added on two of them syncs as one, and one
+  /// deleted on purpose leaves a tombstone that keeps it from coming back.
+  static String recurringEntryUid(String recurringUid, DateTime day) =>
+      'rec:$recurringUid:${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+
+  /// [t] as local `yyyy-MM-ddTHH:mm:ss`, as auto_from keeps it.
+  static String localStamp(DateTime t) => t.toIso8601String().substring(0, 19);
 
   /// v10 lets a budget cover several categories: category_ids, a JSON list
   /// of the ticked ones, each counting only its own entries (synced as

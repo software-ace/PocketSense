@@ -126,7 +126,7 @@ class Backup {
   static const _intColumns = {
     'id', 'amount_fils', 'limit_fils', 'category_id', 'loan_id', 'active', 'due_time', 'reminder_days', //
     'account_id', 'from_account_id', 'to_account_id', 'opening_fils', 'closed', //
-    'circle_id', 'contribution_fils', 'rounds', 'payout_round', 'parent_id',
+    'circle_id', 'contribution_fils', 'rounds', 'payout_round', 'parent_id', 'auto_post',
   };
 
   static Map<String, Object?> _row(String table, Object? r, Set<String> columns) {

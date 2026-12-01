@@ -203,7 +203,7 @@ class _RecurringScreenState extends State<RecurringScreen> with DataAware {
                 Text(r.description, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
                 ReminderCountdown(item: r, inTable: true),
               ])),
-              DataCell(Text(formatFrequency(l, r.frequency), style: const TextStyle(fontSize: 13))),
+              DataCell(Text([formatFrequency(l, r.frequency), if (r.active && r.autoPost) l.autoAddShort].join(' · '), style: const TextStyle(fontSize: 13))),
               DataCell(Text(r.categoryName ?? '—', style: const TextStyle(fontSize: 13))),
               DataCell(Align(alignment: AlignmentDirectional.centerEnd, child: Text(formatMoney(r.amountFils, showSign: _isIncome(r)), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _isIncome(r) ? Theme.of(context).income : null)))),
               DataCell(Text(r.active ? DateFormat.yMMMd().format(next) : '—', style: const TextStyle(fontSize: 13))),
@@ -258,7 +258,7 @@ class _RecurringScreenState extends State<RecurringScreen> with DataAware {
             ],
           ]),
           subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text([formatFrequency(l, r.frequency), ?r.categoryName].join(' · ')),
+            Text([formatFrequency(l, r.frequency), ?r.categoryName, if (r.active && r.autoPost) l.autoAddShort].join(' · ')),
             ReminderCountdown(item: r, compact: true),
           ]),
           trailing: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -312,6 +312,8 @@ class _RecurringDialogState extends State<_RecurringDialog> {
   late String _freq = widget.existing?.frequency ?? 'monthly';
   late int? _catId = widget.existing?.categoryId;
   late bool _active = widget.existing?.active ?? true;
+  // #39: on unless turned off.
+  late bool _autoPost = widget.existing?.autoPost ?? true;
   // Anchor date drives every future due date (weekday / day-of-month).
   late DateTime _anchor = widget.existing?.anchorDate ?? DateTime.now();
   // Its reminder rings at this time on its day.
@@ -358,9 +360,9 @@ class _RecurringDialogState extends State<_RecurringDialog> {
       final merch = _merchCtrl.text.trim().isEmpty ? null : _merchCtrl.text.trim();
       final notes = _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim();
       if (widget.existing == null) {
-        await repo.insertRecurring(description: desc, amountFils: fils, type: _type, frequency: _freq, anchorDate: anchor, categoryId: _catId, merchant: merch, notes: notes, active: _active, dueMinutes: _dueMinutes, reminderDays: _reminderDays, accountId: _accountId);
+        await repo.insertRecurring(description: desc, amountFils: fils, type: _type, frequency: _freq, anchorDate: anchor, categoryId: _catId, merchant: merch, notes: notes, active: _active, dueMinutes: _dueMinutes, reminderDays: _reminderDays, accountId: _accountId, autoPost: _autoPost);
       } else {
-        await repo.updateRecurring(widget.existing!.id, description: desc, amountFils: fils, type: _type, frequency: _freq, anchorDate: anchor, categoryId: _catId, merchant: merch, notes: notes, active: _active, dueMinutes: _dueMinutes, reminderDays: _reminderDays, accountId: _accountId);
+        await repo.updateRecurring(widget.existing!.id, description: desc, amountFils: fils, type: _type, frequency: _freq, anchorDate: anchor, categoryId: _catId, merchant: merch, notes: notes, active: _active, dueMinutes: _dueMinutes, reminderDays: _reminderDays, accountId: _accountId, autoPost: _autoPost);
       }
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -427,7 +429,15 @@ class _RecurringDialogState extends State<_RecurringDialog> {
           TimeField(label: l.dueTime, minutes: _dueMinutes, onPicked: (m) => setState(() => _dueMinutes = m)),
           const SizedBox(height: 16),
           ReminderField(days: _reminderDays, onChanged: (d) => setState(() => _reminderDays = d)),
-          const SizedBox(height: 16),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.event_repeat),
+            title: Text(l.autoAdd),
+            subtitle: Text(l.autoAddHint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
+            value: _autoPost,
+            onChanged: (v) => setState(() => _autoPost = v),
+          ),
+          const SizedBox(height: 8),
           CategoryField(cats: widget.cats, type: _type, value: _catId, onChanged: (v) => setState(() => _catId = v)),
           const SizedBox(height: 16),
           MerchantField(controller: _merchCtrl),

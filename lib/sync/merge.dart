@@ -79,7 +79,7 @@ class Merge {
   };
   static const _intColumns = {
     'amount_fils', 'limit_fils', 'active', 'due_time', 'reminder_days', 'opening_fils', 'closed', //
-    'contribution_fils', 'rounds', 'payout_round',
+    'contribution_fils', 'rounds', 'payout_round', 'auto_post',
   };
   static const _dateColumns = {'date', 'anchor_date', 'due_date', 'start_date'};
 
@@ -329,6 +329,15 @@ class Merge {
             values['${column}_id'] = pid;
           }
           final local = (await txn.query(t, columns: ['id'], where: 'uid = ?', whereArgs: [uid])).firstOrNull?['id'] as int?;
+          // #39: a new schedule from a device without auto_from (2.7.0)
+          // restarts automatic adding here, as one made here does, so the
+          // old schedule's dates aren't added on top of the new one's.
+          if (t == 'recurring_expenses' && local != null && !r.containsKey('auto_from')) {
+            final old = (await txn.query(t, columns: ['frequency', 'anchor_date', 'due_time'], where: 'id = ?', whereArgs: [local])).single;
+            if (['frequency', 'anchor_date', 'due_time'].any((c) => r.containsKey(c) && old[c] != r[c])) {
+              values['auto_from'] = LocalStore.localStamp(DateTime.now());
+            }
+          }
           await txn.delete('tombstones', where: 'tbl = ? AND uid = ?', whereArgs: [t, uid]);
           changed++;
 

@@ -73,6 +73,7 @@ void main() {
     await db.insert('categories', {'name': 'Groceries', 'type': 'expense', 'color': '#22c55e'});
     await db.insert('transactions', {'amount_fils': 500, 'type': 'expense', 'date': '2026-01-01', 'description': 'x', 'merchant': 'Shop', 'category_id': 1});
     await db.insert('budgets', {'category_id': 1, 'limit_fils': 1000});
+    await db.insert('recurring_expenses', {'description': 'Rent', 'amount_fils': 1000, 'frequency': 'monthly', 'anchor_date': '2026-01-01'});
 
     await LocalStore.upgrade(db, 1, {'groceries': {'groceries'}});
 
@@ -83,5 +84,8 @@ void main() {
     expect(await db.query('circles'), isEmpty, reason: 'and on to v8');
     final budget = (await db.query('budgets')).single;
     expect((budget['category_ids'], budget['name']), ('[1]', null), reason: 'v10 lists its one category');
+    final rent = (await db.query('recurring_expenses')).single;
+    expect(rent['auto_post'], 1, reason: 'v11: adds itself, from the update on');
+    expect(DateTime.parse(rent['auto_from'] as String).difference(DateTime.now()).inMinutes.abs(), lessThan(5));
   });
 }

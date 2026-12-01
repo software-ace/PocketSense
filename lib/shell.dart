@@ -16,6 +16,7 @@ import 'l10n/l10n.dart';
 import 'security/lock_gate.dart';
 import 'settings/app_settings.dart';
 import 'utils/home_widgets.dart';
+import 'utils/recurring_autopost.dart';
 import 'utils/reminder_notifications.dart';
 import 'utils/platform.dart';
 import 'widgets/whats_new.dart';
@@ -45,6 +46,8 @@ class _ShellState extends State<Shell> {
     AutoBackup.runIfDue();
     SyncService.instance.start().ignore();
     ReminderNotifications.start().ignore();
+    // #39: recurring items set to add themselves, in the UI's language.
+    RecurringAutoPost.start((description) => context.l10n.recurringSuffix(description)).ignore();
     ReminderNotifications.pending.addListener(_onReminderTap);
     LockGate.unlocked.addListener(_onReminderTap);
     HomeWidgets.start().ignore();
@@ -62,6 +65,8 @@ class _ShellState extends State<Shell> {
       SyncService.instance.resumed().ignore();
       // Time has passed: the 90-day window moves, and Linux shows what's due.
       ReminderNotifications.refresh().ignore();
+      // What fell due while it was away goes in now.
+      RecurringAutoPost.run().ignore();
       // Spending's day may have changed while the app was away.
       HomeWidgets.refresh().ignore();
     });
@@ -77,6 +82,7 @@ class _ShellState extends State<Shell> {
     _arrivals.cancel();
     SyncService.instance.stop();
     ReminderNotifications.stop();
+    RecurringAutoPost.stop();
     ReminderNotifications.pending.removeListener(_onReminderTap);
     LockGate.unlocked.removeListener(_onReminderTap);
     HomeWidgets.stop();

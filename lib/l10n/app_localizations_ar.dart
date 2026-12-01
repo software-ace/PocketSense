@@ -554,7 +554,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get postAsTransaction => 'تسجيل كمعاملة';
 
   @override
-  String get postAsTransactionHint => 'يُسجَّل اليوم في الحركات';
+  String get postAsTransactionHint =>
+      'يُسجَّل في الحركات اليوم بدلًا من موعده القادم';
 
   @override
   String recurringSuffix(String name) {
@@ -2768,4 +2769,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clearDate => 'مسح التاريخ';
+
+  @override
+  String get autoAdd => 'إضافة تلقائية';
+
+  @override
+  String get autoAddHint =>
+      'في كل موعد استحقاق، وعند وقته، يُضاف إلى الحركات تلقائيًا. المواعيد التي سبقت تشغيله لا تُضاف.';
+
+  @override
+  String get autoAddShort => 'تلقائي';
 }

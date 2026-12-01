@@ -989,7 +989,7 @@ abstract class AppLocalizations {
   /// No description provided for @postAsTransactionHint.
   ///
   /// In en, this message translates to:
-  /// **'Records it today in Activity'**
+  /// **'Records it in Activity today, in place of its next due date'**
   String get postAsTransactionHint;
 
   /// No description provided for @recurringSuffix.
@@ -4105,6 +4105,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear date'**
   String get clearDate;
+
+  /// No description provided for @autoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add automatically'**
+  String get autoAdd;
+
+  /// No description provided for @autoAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On each due date, at its time, it\'s added to Activity for you. Dates before you turn this on aren\'t.'**
+  String get autoAddHint;
+
+  /// No description provided for @autoAddShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get autoAddShort;
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'package:sqflite_sqlcipher/sqflite.dart' as sq;
 
 import '../models/models.dart';
 import '../utils/budget_period.dart';
+import '../utils/recurring.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/app_settings.dart';
 import 'local_store.dart';
@@ -435,6 +436,8 @@ class FinanceRepo {
           dueMinutes: m['due_time'] as int? ?? defaultReminderMinutes,
           reminderDays: m['reminder_days'] as int?,
           accountId: m['account_id'] as int?,
+          autoPost: (m['auto_post'] as int? ?? 1) == 1,
+          uid: m['uid'] as String?,
         )).toList()
       ..sort((a, b) {
         final byActive = b.active == a.active ? 0 : (b.active ? 1 : -1);
@@ -443,7 +446,8 @@ class FinanceRepo {
     return list;
   }
 
-  Future<int> insertRecurring({required String description, required int amountFils, String type = 'expense', required String frequency, required DateTime anchorDate, int? categoryId, String? merchant, String? notes, bool active = true, int dueMinutes = defaultReminderMinutes, int? reminderDays, int? accountId}) async {
+  /// [autoPost]: added to Activity on each due date from now on (#39).
+  Future<int> insertRecurring({required String description, required int amountFils, String type = 'expense', required String frequency, required DateTime anchorDate, int? categoryId, String? merchant, String? notes, bool active = true, int dueMinutes = defaultReminderMinutes, int? reminderDays, int? accountId, bool autoPost = true}) async {
     final store = await _db;
     final account = accountId ?? await defaultAccountId();
     return store.insertRow('recurring_expenses', {
@@ -459,10 +463,15 @@ class FinanceRepo {
       'due_time': dueMinutes,
       'reminder_days': reminderDays,
       'account_id': account,
+      'auto_post': autoPost ? 1 : 0,
+      'auto_from': LocalStore.localStamp(DateTime.now()),
     });
   }
 
-  Future<void> updateRecurring(int id, {required String description, required int amountFils, String type = 'expense', required String frequency, required DateTime anchorDate, int? categoryId, String? merchant, String? notes, bool? active, int dueMinutes = defaultReminderMinutes, int? reminderDays, int? accountId}) async {
+  /// A new schedule, resuming a paused item, or turning [autoPost] back on
+  /// starts automatic adding over from now: what fell due before isn't
+  /// added, and moving the 1st to the 5th doesn't add a second one.
+  Future<void> updateRecurring(int id, {required String description, required int amountFils, String type = 'expense', required String frequency, required DateTime anchorDate, int? categoryId, String? merchant, String? notes, bool? active, int dueMinutes = defaultReminderMinutes, int? reminderDays, int? accountId, bool? autoPost}) async {
     final store = await _db;
     final values = <String, dynamic>{
       'description': description,
@@ -479,7 +488,18 @@ class FinanceRepo {
       'account_id': ?accountId,
     };
     if (active != null) values['active'] = active ? 1 : 0;
-    await store.updateRow('recurring_expenses', id, values);
+    if (autoPost != null) values['auto_post'] = autoPost ? 1 : 0;
+    await store.write((txn) async {
+      final old = (await txn.query('recurring_expenses', where: 'id = ?', whereArgs: [id])).firstOrNull;
+      if (old == null) return;
+      final restart = old['frequency'] != values['frequency'] ||
+          old['anchor_date'] != values['anchor_date'] ||
+          old['due_time'] != values['due_time'] ||
+          (active == true && old['active'] != 1) ||
+          (autoPost == true && old['auto_post'] != 1);
+      if (restart) values['auto_from'] = LocalStore.localStamp(DateTime.now());
+      await store.updateIn(txn, 'recurring_expenses', id, values);
+    });
   }
 
   Future<void> deleteRecurring(int id) async {
@@ -487,20 +507,116 @@ class FinanceRepo {
     await store.deleteRow('recurring_expenses', id);
   }
 
-  /// Record this recurring item as a transaction dated today. [description]
-  /// comes from the UI, in its language.
-  Future<void> postRecurring(RecurringExpense r, {required String description}) async {
+  // An entry already made, or deleted on purpose, under [uid].
+  Future<bool> _entryTaken(sq.DatabaseExecutor db, String uid) async =>
+      (await db.query('transactions', columns: ['id'], where: 'uid = ?', whereArgs: [uid], limit: 1)).isNotEmpty ||
+      (await db.query('tombstones', columns: ['uid'], where: "tbl = 'transactions' AND uid = ?", whereArgs: [uid], limit: 1)).isNotEmpty;
+
+  /// Records [r] now, dated today, as one of its occurrences, so that one
+  /// isn't added again when its date comes: set to add itself, the next one
+  /// not yet due (what's due is already in); otherwise this period's, if
+  /// it isn't in yet. Then the next one free. [description] comes from the
+  /// UI, in its language.
+  Future<void> postRecurring(RecurringExpense r, {required String description, DateTime? now}) async {
+    final store = await _db;
+    final at = now ?? DateTime.now();
+    final today = DateTime(at.year, at.month, at.day);
     // Its own account, unless that was closed or deleted since.
     final open = {for (final a in await accounts()) if (!a.closed) a.id};
-    await insertTransaction(
-      amountFils: r.amountFils,
-      type: r.type,
-      date: DateTime.now(),
-      description: description,
-      merchant: (r.merchant?.isEmpty ?? true) ? null : r.merchant,
-      categoryId: r.categoryId,
-      accountId: open.contains(r.accountId) ? r.accountId : null,
-    );
+    final account = open.contains(r.accountId) ? r.accountId : await defaultAccountId();
+    await store.write((txn) async {
+      String? uid;
+      final recurringUid = r.uid;
+      if (recurringUid != null) {
+        DateTime due(DateTime d) => DateTime(d.year, d.month, d.day, 0, r.dueMinutes);
+        var day = r.autoPost && r.active
+            ? nextOccurrence(r.frequency, r.anchorDate, today)
+            : (lastOccurrence(r.frequency, r.anchorDate, today) ?? r.anchorDate);
+        if (r.autoPost && r.active && !due(day).isAfter(at)) day = occurrenceAfter(r.frequency, r.anchorDate, day);
+        for (var i = 0; i < 1000 && await _entryTaken(txn, LocalStore.recurringEntryUid(recurringUid, day)); i++) {
+          day = occurrenceAfter(r.frequency, r.anchorDate, day);
+        }
+        uid = LocalStore.recurringEntryUid(recurringUid, day);
+      }
+      await store.insertIn(txn, 'transactions', {
+        'uid': ?uid,
+        'amount_fils': r.amountFils,
+        'type': r.type,
+        'date': _isoDate(today),
+        'description': description,
+        'merchant': (r.merchant?.isEmpty ?? true) ? null : r.merchant,
+        'category_id': r.categoryId,
+        'account_id': account,
+        'created_at': at.toUtc().toIso8601String(),
+      });
+    });
+  }
+
+  /// #39: adds every occurrence of an item set to add itself that fell due
+  /// (date and time) after its auto_from and by [now], dated its due date,
+  /// unless already in or deleted. Run whenever the app is up: an
+  /// occurrence missed while it wasn't (the phone off) is added late, on its
+  /// own date. Writes only when there's something to add, so running it on
+  /// every change settles. [describe] names an entry from its item, in the
+  /// UI's language. Returns how many it added.
+  Future<int> postDueRecurring({required String Function(String description) describe, DateTime? now}) async {
+    final store = await _db;
+    final at = now ?? DateTime.now();
+    final adds = <Map<String, Object?>>[];
+    final unstarted = <int>[];
+    // Looked up only once there's something to add: this runs after every write.
+    Set<int>? open;
+    int? fallback;
+    for (final m in await store.selectRows('recurring_expenses', where: 'active = 1 AND auto_post = 1')) {
+      final uid = m['uid'] as String?;
+      // Text or null: the column's TEXT affinity makes SQLite store any
+      // number given it as text.
+      final from = DateTime.tryParse(m['auto_from'] as String? ?? '');
+      if (uid == null) continue;
+      // From a device without #39 (sync, an old backup), or unreadable: it starts now.
+      if (from == null) {
+        unstarted.add(m['id'] as int);
+        continue;
+      }
+      final frequency = m['frequency'] as String? ?? 'monthly';
+      final anchor = _dateOnly(m['anchor_date']);
+      final minutes = m['due_time'] as int? ?? defaultReminderMinutes;
+      var day = nextOccurrence(frequency, anchor, from);
+      for (var i = 0; i < 1000; i++, day = occurrenceAfter(frequency, anchor, day)) {
+        final due = DateTime(day.year, day.month, day.day, 0, minutes);
+        if (due.isAfter(at)) break;
+        if (!due.isAfter(from)) continue;
+        final entryUid = LocalStore.recurringEntryUid(uid, day);
+        if (await _entryTaken(store.db, entryUid)) continue;
+        final account = m['account_id'] as int?;
+        open ??= {for (final a in await accounts()) if (!a.closed) a.id};
+        adds.add({
+          'uid': entryUid,
+          'amount_fils': m['amount_fils'],
+          'type': m['type'] ?? 'expense',
+          'date': _isoDate(day),
+          'description': describe(m['description'] as String? ?? ''),
+          'merchant': (m['merchant'] as String?)?.isEmpty ?? true ? null : m['merchant'],
+          'category_id': m['category_id'],
+          'account_id': open.contains(account) ? account : (fallback ??= await defaultAccountId()),
+          'created_at': due.toUtc().toIso8601String(),
+        });
+      }
+    }
+    if (adds.isEmpty && unstarted.isEmpty) return 0;
+    var added = 0;
+    await store.write((txn) async {
+      for (final id in unstarted) {
+        await txn.update('recurring_expenses', {'auto_from': LocalStore.localStamp(at)}, where: 'id = ?', whereArgs: [id]);
+      }
+      for (final e in adds) {
+        // Another run, or a sync, may have added it meanwhile.
+        if (await _entryTaken(txn, e['uid'] as String)) continue;
+        await store.insertIn(txn, 'transactions', e);
+        added++;
+      }
+    });
+    return added;
   }
 
   // ── Accounts and transfers ───────────────────────────────────────────

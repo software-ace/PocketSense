@@ -302,7 +302,7 @@
   "inactive": "Inactive",
   "paused": "Paused",
   "postAsTransaction": "Post as transaction",
-  "postAsTransactionHint": "Records it today in Activity",
+  "postAsTransactionHint": "Records it in Activity today, in place of its next due date",
   "recurringSuffix": "{name} (recurring)",
   "@recurringSuffix": {
     "placeholders": {
@@ -1730,5 +1730,8 @@
       }
     }
   },
-  "clearDate": "Clear date"
+  "clearDate": "Clear date",
+  "autoAdd": "Add automatically",
+  "autoAddHint": "On each due date, at its time, it's added to Activity for you. Dates before you turn this on aren't.",
+  "autoAddShort": "Automatic"
 }

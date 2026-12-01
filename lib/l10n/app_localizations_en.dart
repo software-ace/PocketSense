@@ -540,7 +540,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get postAsTransaction => 'Post as transaction';
 
   @override
-  String get postAsTransactionHint => 'Records it today in Activity';
+  String get postAsTransactionHint =>
+      'Records it in Activity today, in place of its next due date';
 
   @override
   String recurringSuffix(String name) {
@@ -2688,4 +2689,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearDate => 'Clear date';
+
+  @override
+  String get autoAdd => 'Add automatically';
+
+  @override
+  String get autoAddHint =>
+      'On each due date, at its time, it\'s added to Activity for you. Dates before you turn this on aren\'t.';
+
+  @override
+  String get autoAddShort => 'Automatic';
 }

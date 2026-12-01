@@ -153,6 +153,12 @@ class RecurringExpense {
   /// The account it's posted to.
   final int? accountId;
 
+  /// #39: added to Activity by itself on each due date, at [dueMinutes].
+  final bool autoPost;
+
+  /// The same on every device: its entries' uids are made from it.
+  final String? uid;
+
   RecurringExpense({
     required this.id,
     required this.description,
@@ -168,6 +174,8 @@ class RecurringExpense {
     this.dueMinutes = defaultReminderMinutes,
     this.reminderDays,
     this.accountId,
+    this.autoPost = true,
+    this.uid,
   });
 }
 

@@ -48,6 +48,29 @@ DateTime nextOccurrence(String frequency, DateTime anchor, DateTime from) {
   return cand;
 }
 
+/// The occurrence after [occurrence] (itself one).
+DateTime occurrenceAfter(String frequency, DateTime anchor, DateTime occurrence) =>
+    nextOccurrence(frequency, anchor, DateTime(occurrence.year, occurrence.month, occurrence.day + 1));
+
+/// The last occurrence on or before [day], or null before the anchor.
+DateTime? lastOccurrence(String frequency, DateTime anchor, DateTime day) {
+  final d = _dateOnly(day);
+  if (_dateOnly(anchor).isAfter(d)) return null;
+  // From two periods back, the occurrences walk forward to [day].
+  final back = switch (frequency) {
+    'weekly' => DateTime(d.year, d.month, d.day - 14),
+    'biweekly' => DateTime(d.year, d.month, d.day - 28),
+    'quarterly' => DateTime(d.year, d.month - 6, d.day),
+    'yearly' => DateTime(d.year - 2, d.month, d.day),
+    _ => DateTime(d.year, d.month - 2, d.day),
+  };
+  var c = nextOccurrence(frequency, anchor, back);
+  for (var n = occurrenceAfter(frequency, anchor, c); !n.isAfter(d); n = occurrenceAfter(frequency, anchor, c)) {
+    c = n;
+  }
+  return c;
+}
+
 /// Days from today until [isoDate] (negative if overdue/past).
 int daysUntil(DateTime isoDate) {
   final now = DateTime.now();

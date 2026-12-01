@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_sense/models/default_categories.dart';
 import 'package:pocket_sense/data/backup.dart';
 import 'package:pocket_sense/data/local_store.dart';
+import 'package:pocket_sense/data/repo.dart';
 import 'package:pocket_sense/sync/merge.dart';
 
 /// Devices in one test, with the watermarks the peers table would keep.
@@ -369,6 +370,65 @@ void main() {
         expect(await snapshot(s), first, reason: 'seed $seed');
       }
     }
+  });
+
+  test('a recurring occurrence added on two devices is one entry (#39)', () async {
+    final a = await LocalStore.openInMemoryForTest();
+    final b = await LocalStore.openInMemoryForTest();
+    addTearDown(() => LocalStore.overrideInstanceForTest(a));
+    final mesh = Mesh();
+    await a.insertRow('recurring_expenses', {
+      'description': 'Rent', 'amount_fils': 450000, 'type': 'expense', 'frequency': 'monthly', 'anchor_date': '2026-01-01',
+      'due_time': 540, 'auto_post': 1, 'auto_from': '2026-11-15T00:00:00',
+    });
+    await mesh.sync(a, b);
+    for (final s in [a, b]) {
+      LocalStore.overrideInstanceForTest(s);
+      expect(await FinanceRepo().postDueRecurring(describe: (d) => d, now: DateTime(2026, 12, 1, 10)), 1);
+    }
+    await mesh.sync(a, b);
+    for (final s in [a, b]) {
+      expect(await s.db.query('transactions'), hasLength(1));
+    }
+    expect(await snapshot(a), await snapshot(b));
+
+    // Deleted on one, it stays deleted on both, however often either runs.
+    await a.deleteRow('transactions', (await a.db.query('transactions')).single['id'] as int);
+    await mesh.sync(a, b);
+    for (final s in [a, b]) {
+      LocalStore.overrideInstanceForTest(s);
+      expect(await FinanceRepo().postDueRecurring(describe: (d) => d, now: DateTime(2026, 12, 1, 11)), 0);
+      expect(await s.db.query('transactions'), isEmpty);
+    }
+  });
+
+  test('a new schedule from a 2.7.0 phone restarts automatic adding, so its old dates are not added too (#39)', () async {
+    final a = await LocalStore.openInMemoryForTest();
+    addTearDown(() => LocalStore.overrideInstanceForTest(a));
+    final id = await a.insertRow('recurring_expenses', {
+      'description': 'Rent', 'amount_fils': 450000, 'type': 'expense', 'frequency': 'monthly', 'anchor_date': '2026-01-01',
+      'due_time': 540, 'auto_post': 1, 'auto_from': '2026-11-15T00:00:00',
+    });
+    final row = (await a.db.query('recurring_expenses', where: 'id = ?', whereArgs: [id])).single;
+    // What 2.7.0 sends: no auto_post or auto_from.
+    Map<String, Object?> old(String anchor, String hlc) => {
+          'tables': {
+            'recurring_expenses': [
+              {
+                'uid': row['uid'], 'hlc': hlc, 'description': 'Rent', 'amount_fils': 450000, 'type': 'expense', 'frequency': 'monthly',
+                'anchor_date': anchor, 'due_time': 540, 'active': 1, 'account_uid': LocalStore.cashUid,
+              },
+            ],
+          },
+          'tombstones': [],
+        };
+
+    await Merge.apply(a, old('2026-01-01', '900000000000000-0000-aa'));
+    expect((await a.db.query('recurring_expenses')).single['auto_from'], '2026-11-15T00:00:00', reason: 'same schedule: kept');
+
+    await Merge.apply(a, old('2026-01-05', '900000000000001-0000-aa'));
+    final restarted = DateTime.parse((await a.db.query('recurring_expenses')).single['auto_from'] as String);
+    expect(DateTime.now().difference(restarted).inMinutes.abs(), lessThan(5), reason: 'moved to the 5th: from now');
   });
 
   group('budgets over several categories (#33)', () {
