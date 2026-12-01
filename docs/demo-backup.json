@@ -8922,6 +8922,15 @@
       {
         "id": 2,
         "category_id": 2,
+        "limit_fils": 150000,
+        "period": "monthly",
+        "uid": "cdf5dbd6ce97e609614aca665e412ae6",
+        "category_ids": "[2,6]",
+        "name": null
+      },
+      {
+        "id": 3,
+        "category_id": 2,
         "limit_fils": 15000,
         "period": "weekly",
         "uid": "40a111b90e7e8994a337b5a65b004753",
@@ -8929,7 +8938,7 @@
         "name": null
       },
       {
-        "id": 3,
+        "id": 4,
         "category_id": 3,
         "limit_fils": 90000,
         "period": "monthly",
@@ -8938,7 +8947,7 @@
         "name": null
       },
       {
-        "id": 4,
+        "id": 5,
         "category_id": 6,
         "limit_fils": 40000,
         "period": "monthly",
@@ -8947,7 +8956,7 @@
         "name": null
       },
       {
-        "id": 5,
+        "id": 6,
         "category_id": 7,
         "limit_fils": 120000,
         "period": "monthly",
@@ -8956,7 +8965,7 @@
         "name": null
       },
       {
-        "id": 6,
+        "id": 7,
         "category_id": 9,
         "limit_fils": 15000,
         "period": "monthly",
@@ -8965,21 +8974,12 @@
         "name": null
       },
       {
-        "id": 7,
+        "id": 8,
         "category_id": 18,
         "limit_fils": 45000,
         "period": "monthly",
         "uid": "9c2e7f41d8a35b06e1f4c7a2d9b8e305",
         "category_ids": "[18]",
-        "name": null
-      },
-      {
-        "id": 8,
-        "category_id": 2,
-        "limit_fils": 150000,
-        "period": "monthly",
-        "uid": "cdf5dbd6ce97e609614aca665e412ae6",
-        "category_ids": "[2,6]",
         "name": null
       }
     ],
