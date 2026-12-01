@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/db_key.dart';
 import 'data/local_store.dart';
@@ -87,12 +86,7 @@ class PocketSenseApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         locale: AppSettings.locale.value,
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
+        localizationsDelegates: appLocalizationsDelegates,
         localeResolutionCallback: (device, _) {
           final resolved = resolveAppLocale(AppSettings.locale.value, device);
           AppSettings.applyToIntl(resolved);

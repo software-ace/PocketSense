@@ -1,8 +1,23 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 
 import 'app_localizations.dart';
 
 export 'app_localizations.dart';
+
+/// The app's translations, with Material's, Cupertino's and the widgets'.
+/// Not [AppLocalizations.localizationsDelegates]: gen-l10n still puts
+/// flutter_localizations' Material and Cupertino delegates there, which the
+/// material_ui and cupertino_ui widgets don't read, so Arabic would have
+/// none.
+const appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
+  AppLocalizations.delegate,
+  GlobalMaterialLocalizations.delegate,
+  GlobalWidgetsLocalizations.delegate,
+  GlobalCupertinoLocalizations.delegate,
+];
 
 extension L10n on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);

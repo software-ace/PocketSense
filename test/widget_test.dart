@@ -1,6 +1,6 @@
 // Basic smoke test: the responsive shell components build correctly.
 // Supabase is not contacted in tests; we only verify the widget tree renders.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

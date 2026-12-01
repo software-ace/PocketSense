@@ -1,6 +1,8 @@
 gradle-wrapper.jar
 /.gradle
 /captures/
+# Gradle's own reports (android/build/reports).
+/build/
 /gradlew
 /gradlew.bat
 /local.properties

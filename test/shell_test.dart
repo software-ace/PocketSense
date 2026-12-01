@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_sense/security/app_lock.dart';
 import 'package:pocket_sense/settings/app_settings.dart';

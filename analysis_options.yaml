@@ -15,6 +15,10 @@ analyzer:
     - android/**
     - linux/**
     - windows/**
+    # Written by gen-l10n, which still uses flutter_localizations' Material and
+    # Cupertino delegates (deprecated in Flutter 3.50 for material_ui's and
+    # cupertino_ui's).
+    - lib/l10n/app_localizations*.dart
 
 linter:
   # The lint rules applied to this project can be customized in the

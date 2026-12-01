@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_sense/data/db_key.dart';
-import 'package:pocket_sense/l10n/app_localizations.dart';
+import 'package:pocket_sense/l10n/l10n.dart';
 import 'package:pocket_sense/security/amount_privacy.dart';
 import 'package:pocket_sense/security/app_lock.dart';
 import 'package:pocket_sense/security/lock_gate.dart';
@@ -144,7 +144,7 @@ void main() {
     await tester.runAsync(() => AppLock.instance.setPin('2468'));
     await tester.pumpWidget(MaterialApp(
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       builder: (context, child) => LockGate(onEraseAll: () async => erased++, child: child!),
       home: Builder(
         builder: (context) => Scaffold(

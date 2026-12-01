@@ -19,10 +19,10 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 2.7.0+511
 
 environment:
-  sdk: ^3.13.4
+  sdk: ^3.14.0
   # Exact, for reproducible builds: CI and F-Droid's recipe both build with
   # this version. Bump it here only.
-  flutter: 3.47.8
+  flutter: 3.50.1
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -53,6 +53,8 @@ dependencies:
   url_launcher: ^6.3.2
   flutter_local_notifications: ^22.3.3
   timezone: ^0.11.2
+  material_ui: ^1.12.0
+  cupertino_ui: ^1.1.7
 
 dev_dependencies:
   flutter_test:

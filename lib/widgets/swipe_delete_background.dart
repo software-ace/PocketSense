@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The red trash area a row shows while it is swiped away to delete.
 class SwipeDeleteBackground extends StatelessWidget {
