@@ -14,6 +14,8 @@ import 'package:pocket_sense/data/backup.dart';
 import 'package:pocket_sense/data/local_store.dart';
 import 'package:pocket_sense/data/repo.dart';
 import 'package:pocket_sense/l10n/l10n.dart';
+
+import 'demo_dates.dart';
 import 'package:pocket_sense/main.dart' show appTheme;
 import 'package:pocket_sense/screens/accounts_screen.dart';
 import 'package:pocket_sense/screens/circles_screen.dart';
@@ -202,7 +204,8 @@ void main() {
     AppSettings.hideAmounts.value = false;
     final store = phone ? await LocalStore.open() : await LocalStore.openInMemoryForTest();
     LocalStore.overrideInstanceForTest(store);
-    await Backup.import(store, utf8.decode(gzip.decode(base64.decode(_demo))));
+    // Moved to now, so "this month" shows data whenever they're taken.
+    await Backup.import(store, demoMovedTo(utf8.decode(gzip.decode(base64.decode(_demo))), DateTime.now()));
 
     // Phones at their own size; the desktop at a fixed 1280×800 window.
     if (!phone) {

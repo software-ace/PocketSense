@@ -64,7 +64,7 @@ void main() {
   // The README screenshots are taken with this file; it must keep importing.
   test('the demo backup in docs/ imports', () async {
     final summary = await Backup.import(store, File('docs/demo-backup.json').readAsStringSync());
-    expect(summary, (categories: 32, merchants: 37, loans: 4, circles: 2, transactions: 699, budgets: 7, recurring: 8, currency: Currency.byCode('JOD')!));
+    expect(summary, (categories: 32, merchants: 37, loans: 4, circles: 2, transactions: 699, budgets: 8, recurring: 8, currency: Currency.byCode('JOD')!));
     // The starter subcategories, with a year of entries in them.
     final cats = {for (final c in await repo.categories()) c.name: c};
     expect(cats['Fuel']!.parentId, cats['Transport']!.id);

@@ -192,6 +192,7 @@ integration_test/take_screenshots.sh linux     # just docs/screenshots/desktop-*
 integration_test/take_screenshots.sh android   # just fastlane/…/phoneScreenshots (English and Arabic)
 ```
 
+- The demo data is moved to the day they're taken, by whole months (the rent stays on the 1st), and what would land after today is left out, so "this month" has data. Taken on the 1st, though, this month has only that day.
 - On Linux it uses an in-memory database and settings, so your own data is never touched.
 - `9_widget.png` and `9_widget_shortcuts.png` show the launcher, not the app, so they're taken by hand on the emulator (light mode, `adb exec-out screencap -p`).
 - On Android it installs a debug build on the emulator, and the demo data replaces that install's data.

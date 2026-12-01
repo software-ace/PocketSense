@@ -1,6 +1,6 @@
 {
   "format": "pocketsense-backup",
-  "version": 5,
+  "version": 6,
   "exported_at": "2026-11-18T18:00:00.000Z",
   "currency": "JOD",
   "tables": {
@@ -8915,49 +8915,72 @@
         "category_id": 1,
         "limit_fils": 220000,
         "period": "monthly",
-        "uid": "9d2f4116fc061e1fbaa6b8e61f55411e"
+        "uid": "9d2f4116fc061e1fbaa6b8e61f55411e",
+        "category_ids": "[1]",
+        "name": null
       },
       {
         "id": 2,
         "category_id": 2,
         "limit_fils": 15000,
         "period": "weekly",
-        "uid": "40a111b90e7e8994a337b5a65b004753"
+        "uid": "40a111b90e7e8994a337b5a65b004753",
+        "category_ids": "[2]",
+        "name": null
       },
       {
         "id": 3,
         "category_id": 3,
         "limit_fils": 90000,
         "period": "monthly",
-        "uid": "0fbeb7166651b3c461c00cbe463c4650"
+        "uid": "0fbeb7166651b3c461c00cbe463c4650",
+        "category_ids": "[3,18,19,20,21]",
+        "name": null
       },
       {
         "id": 4,
         "category_id": 6,
         "limit_fils": 40000,
         "period": "monthly",
-        "uid": "ea59fdda6b2838e0133f524303682cec"
+        "uid": "ea59fdda6b2838e0133f524303682cec",
+        "category_ids": "[6]",
+        "name": null
       },
       {
         "id": 5,
         "category_id": 7,
         "limit_fils": 120000,
         "period": "monthly",
-        "uid": "acc53466b2c0b0bca0e99efb6ba8f8ee"
+        "uid": "acc53466b2c0b0bca0e99efb6ba8f8ee",
+        "category_ids": "[7,30,31]",
+        "name": null
       },
       {
         "id": 6,
         "category_id": 9,
         "limit_fils": 15000,
         "period": "monthly",
-        "uid": "1bf85d1143e15c5594865d855a24dd36"
+        "uid": "1bf85d1143e15c5594865d855a24dd36",
+        "category_ids": "[9]",
+        "name": null
       },
       {
         "id": 7,
         "category_id": 18,
         "limit_fils": 45000,
         "period": "monthly",
-        "uid": "9c2e7f41d8a35b06e1f4c7a2d9b8e305"
+        "uid": "9c2e7f41d8a35b06e1f4c7a2d9b8e305",
+        "category_ids": "[18]",
+        "name": null
+      },
+      {
+        "id": 8,
+        "category_id": 2,
+        "limit_fils": 150000,
+        "period": "monthly",
+        "uid": "cdf5dbd6ce97e609614aca665e412ae6",
+        "category_ids": "[2,6]",
+        "name": null
       }
     ],
     "recurring_expenses": [
@@ -8975,7 +8998,9 @@
         "uid": "6685b4b8bdd104d74db1df9339741156",
         "account_id": 2,
         "due_time": 540,
-        "reminder_days": null
+        "reminder_days": null,
+        "auto_post": 1,
+        "auto_from": null
       },
       {
         "id": 2,
@@ -8991,7 +9016,9 @@
         "uid": "f8b44bc286ee7b4ff41e74e6f09f5791",
         "account_id": 2,
         "due_time": 540,
-        "reminder_days": 3
+        "reminder_days": 3,
+        "auto_post": 1,
+        "auto_from": null
       },
       {
         "id": 3,
@@ -9007,7 +9034,9 @@
         "uid": "f5fa5d74cd2e4676fe85dfb1380ab1d7",
         "account_id": 2,
         "due_time": 600,
-        "reminder_days": 1
+        "reminder_days": 1,
+        "auto_post": 1,
+        "auto_from": null
       },
       {
         "id": 4,
@@ -9023,7 +9052,9 @@
         "uid": "2a1edb8c36467838764d45296457abc6",
         "account_id": 4,
         "due_time": 1200,
-        "reminder_days": 0
+        "reminder_days": 0,
+        "auto_post": 1,
+        "auto_from": null
       },
       {
         "id": 5,
@@ -9039,7 +9070,9 @@
         "uid": "11a3199dc6cfbfe5edee65ef2119c05c",
         "account_id": 4,
         "due_time": 540,
-        "reminder_days": null
+        "reminder_days": null,
+        "auto_post": 1,
+        "auto_from": null
       },
       {
         "id": 6,
@@ -9055,7 +9088,9 @@
         "uid": "3173b8d9a261621fcc63858acf402339",
         "account_id": 2,
         "due_time": 1080,
-        "reminder_days": 3
+        "reminder_days": 3,
+        "auto_post": 1,
+        "auto_from": null
       },
       {
         "id": 7,
@@ -9071,7 +9106,9 @@
         "uid": "b8801b298fe2c3f4a4672c0c781ac78f",
         "account_id": 2,
         "due_time": 540,
-        "reminder_days": 7
+        "reminder_days": 7,
+        "auto_post": 1,
+        "auto_from": null
       },
       {
         "id": 8,
@@ -9087,7 +9124,9 @@
         "uid": "257185b5f6bfce1ad08c33c839da457a",
         "account_id": 2,
         "due_time": 1050,
-        "reminder_days": null
+        "reminder_days": null,
+        "auto_post": 1,
+        "auto_from": null
       }
     ],
     "accounts": [
