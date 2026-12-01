@@ -51,6 +51,20 @@ void main() {
     expect((await store.db.query('budgets')).first['category_id'], transport);
   });
 
+  test('a main category listed with all its subcategories is named alone', () async {
+    final whole = await repo.insertBudget(categoryIds: [food, groceries, transport], limitFils: 1);
+    final part = await repo.insertBudget(categoryIds: [groceries, fun], limitFils: 1);
+    final alone = await repo.insertBudget(categoryIds: [food], limitFils: 1);
+    final names = {for (final b in await repo.budgets()) b.id: b.categoryNames};
+    expect(names[whole], ['Food', 'Transport']);
+    expect(names[part], ['Groceries', 'Fun']);
+    expect(names[alone], ['Food'], reason: 'its own entries only: its subcategory is not listed');
+
+    // A new subcategory under Food: the budget no longer has all of them.
+    await repo.insertCategory(name: 'Coffee', type: 'expense', color: '#000000', parentId: food);
+    expect((await repo.budgets()).firstWhere((b) => b.id == whole).categoryNames, ['Food', 'Groceries', 'Transport']);
+  });
+
   test('a budget needs a category', () async {
     expect(() => repo.insertBudget(categoryIds: [], limitFils: 1), throwsArgumentError);
   });
@@ -111,7 +125,9 @@ void main() {
         b.remove('name');
       }
       await Backup.import(store, jsonEncode(doc));
-      expect((await repo.budgets()).single.categoryNames, ['Food', 'Groceries']);
+      final b = (await repo.budgets()).single;
+      expect(b.categoryIds, [food, groceries]);
+      expect(b.categoryNames, ['Food'], reason: 'the whole branch, named by its main category');
     });
 
     test('drops categories the file does not have, and refuses a list that is not one', () async {

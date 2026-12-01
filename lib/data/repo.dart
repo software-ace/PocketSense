@@ -380,9 +380,19 @@ class FinanceRepo {
     final rows = await store.selectRows('budgets');
     final cats = await categories();
     final catById = {for (final c in cats) c.id: c};
+    final childrenOf = <int, List<int>>{};
+    for (final c in cats) {
+      if (c.parentId != null) (childrenOf[c.parentId!] ??= []).add(c.id);
+    }
     return rows.map((m) {
       final ids = LocalStore.decodeIds(m['category_ids']);
       final picked = [for (final id in ids) ?catById[id]];
+      // A main category listed with all its subcategories names them all:
+      // a 2.7.0 Transport budget, carried over with them, still reads
+      // "Transport", not "Transport, Fuel +3".
+      final listed = ids.toSet();
+      bool whole(int? id) => id != null && listed.contains(id) && (childrenOf[id] ?? const []).every(listed.contains);
+      final named = [for (final c in picked) if (!whole(c.parentId)) c];
       final name = (m['name'] as String?)?.trim();
       return Budget(
         id: m['id'] as int,
@@ -390,7 +400,7 @@ class FinanceRepo {
         limitFils: m['limit_fils'] as int,
         period: m['period'] as String? ?? 'monthly',
         name: name == null || name.isEmpty ? null : name,
-        categoryNames: [for (final c in picked) c.name],
+        categoryNames: [for (final c in named) c.name],
         categoryColor: picked.firstOrNull?.color,
       );
     }).toList();

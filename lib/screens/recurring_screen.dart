@@ -185,14 +185,16 @@ class _RecurringScreenState extends State<RecurringScreen> with DataAware {
           dataRowMinHeight: 52,
           // Room for a countdown that wraps under the description.
           dataRowMaxHeight: 76,
+          // Each title in an Expanded, so a long one («الاستحقاق التالي»)
+          // wraps in its column instead of running over it.
           columns: [
-            DataColumn(label: Text(l.description)),
-            DataColumn(label: Text(l.frequency)),
-            DataColumn(label: Text(l.category)),
-            DataColumn(label: Align(alignment: AlignmentDirectional.centerEnd, child: Text(l.amount))),
-            DataColumn(label: Text(l.nextDue)),
-            DataColumn(label: Text(l.status)),
-            DataColumn(label: SizedBox(width: 64)),
+            DataColumn(label: Expanded(child: Text(l.description))),
+            DataColumn(label: Expanded(child: Text(l.frequency))),
+            DataColumn(label: Expanded(child: Text(l.category))),
+            DataColumn(label: Expanded(child: Text(l.amount, textAlign: TextAlign.end))),
+            DataColumn(label: Expanded(child: Text(l.nextDue))),
+            DataColumn(label: Expanded(child: Text(l.status))),
+            const DataColumn(label: SizedBox(width: 64)),
           ],
           rows: _items.map((r) {
             final next = nextOccurrence(r.frequency, r.anchorDate, DateTime.now());

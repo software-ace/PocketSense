@@ -117,7 +117,8 @@ class Budget {
   /// [categoryNames].
   final String? name;
 
-  /// The names of [categoryIds], in order, for the ones still around.
+  /// The names of [categoryIds], in order, for the ones still around; a
+  /// main category listed with all its subcategories stands for them.
   final List<String> categoryNames;
 
   /// The first category's color.
