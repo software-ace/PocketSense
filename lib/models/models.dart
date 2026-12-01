@@ -179,6 +179,18 @@ class RecurringExpense {
   });
 }
 
+/// A description used before, as the entry form suggests it:
+/// as last typed, with what its last entry was filed under. [uses] counts
+/// every entry with it.
+class DescriptionSuggestion {
+  DescriptionSuggestion({required this.text, required this.type, this.categoryId, this.merchant, this.uses = 1});
+  final String text;
+  final String type;
+  final int? categoryId;
+  final String? merchant;
+  int uses;
+}
+
 /// 9:00, when a reminder or a due time isn't set.
 const defaultReminderMinutes = 9 * 60;
 

@@ -4123,6 +4123,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Automatic'**
   String get autoAddShort;
+
+  /// No description provided for @filledCategoryMerchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Category and merchant from your last “{name}”'**
+  String filledCategoryMerchant(String name);
+
+  /// No description provided for @filledCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category from your last “{name}”'**
+  String filledCategory(String name);
+
+  /// No description provided for @filledMerchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant from your last “{name}”'**
+  String filledMerchant(String name);
+
+  /// No description provided for @clearSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear, with what it filled in'**
+  String get clearSuggestion;
+
+  /// No description provided for @clearMerchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear merchant'**
+  String get clearMerchant;
 }
 
 class _AppLocalizationsDelegate

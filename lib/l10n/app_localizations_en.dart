@@ -2699,4 +2699,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoAddShort => 'Automatic';
+
+  @override
+  String filledCategoryMerchant(String name) {
+    return 'Category and merchant from your last “$name”';
+  }
+
+  @override
+  String filledCategory(String name) {
+    return 'Category from your last “$name”';
+  }
+
+  @override
+  String filledMerchant(String name) {
+    return 'Merchant from your last “$name”';
+  }
+
+  @override
+  String get clearSuggestion => 'Clear, with what it filled in';
+
+  @override
+  String get clearMerchant => 'Clear merchant';
 }

@@ -2779,4 +2779,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get autoAddShort => 'تلقائي';
+
+  @override
+  String filledCategoryMerchant(String name) {
+    return 'الفئة والمتجر من آخر «$name»';
+  }
+
+  @override
+  String filledCategory(String name) {
+    return 'الفئة من آخر «$name»';
+  }
+
+  @override
+  String filledMerchant(String name) {
+    return 'المتجر من آخر «$name»';
+  }
+
+  @override
+  String get clearSuggestion => 'مسح مع ما ملأه';
+
+  @override
+  String get clearMerchant => 'مسح المتجر';
 }

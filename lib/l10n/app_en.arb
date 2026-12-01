@@ -1733,5 +1733,31 @@
   "clearDate": "Clear date",
   "autoAdd": "Add automatically",
   "autoAddHint": "On each due date, at its time, it's added to Activity for you. Dates before you turn this on aren't.",
-  "autoAddShort": "Automatic"
+  "autoAddShort": "Automatic",
+  "filledCategoryMerchant": "Category and merchant from your last “{name}”",
+  "@filledCategoryMerchant": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filledCategory": "Category from your last “{name}”",
+  "@filledCategory": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filledMerchant": "Merchant from your last “{name}”",
+  "@filledMerchant": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clearSuggestion": "Clear, with what it filled in",
+  "clearMerchant": "Clear merchant"
 }

@@ -56,7 +56,14 @@ class _MerchantFieldState extends State<MerchantField> {
       TextField(
         controller: widget.controller,
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: l.merchantOptional, hintText: l.merchantSearchHint),
+        decoration: InputDecoration(
+          labelText: l.merchantOptional,
+          hintText: l.merchantSearchHint,
+          // Clears the merchant only, whoever filled it in.
+          suffixIcon: widget.controller.text.isEmpty
+              ? null
+              : IconButton(icon: const Icon(Icons.close), tooltip: l.clearMerchant, onPressed: () => setState(widget.controller.clear)),
+        ),
       ),
       for (final m in matches)
         ListTile(

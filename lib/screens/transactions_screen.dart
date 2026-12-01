@@ -10,6 +10,7 @@ import '../utils/format.dart';
 import '../utils/platform.dart';
 import '../utils/quick_add.dart';
 import '../widgets/category_field.dart';
+import '../widgets/description_field.dart';
 import '../widgets/account_field.dart';
 import '../widgets/amount_field.dart';
 import '../widgets/state_views.dart';
@@ -857,6 +858,10 @@ class _TxFormSheetState extends State<_TxFormSheet> {
   late int? _accountId = widget.existing?.accountId ?? widget.accountId;
   late DateTime _date = widget.existing?.date ?? widget.voice?.date ?? todayDate();
   List<dynamic> _cats = [];
+  // What the picked description suggestion filled in, so its ✕ can take
+  // it back (only while a field still holds it).
+  int? _suggestedCat;
+  String? _suggestedMerchant;
   final _formKey = GlobalKey<FormState>();
   // Errors show only after a save attempt, then update as the user types.
   var _autovalidate = AutovalidateMode.disabled;
@@ -925,7 +930,40 @@ class _TxFormSheetState extends State<_TxFormSheet> {
             }(),
           ),
           const SizedBox(height: 12),
-          TextField(controller: _descCtrl, decoration: InputDecoration(labelText: l.descriptionOptional)),
+          DescriptionField(
+            controller: _descCtrl,
+            type: _type,
+            cats: cats,
+            // Its last category and merchant, only where none is chosen yet;
+            // one an earlier pick filled in isn't a choice, so it's replaced.
+            onPicked: (picked) {
+              final category = cats.where((c) => c.id == picked.categoryId && c.type == _type).firstOrNull;
+              final catFree = _catId == null || _catId == _suggestedCat;
+              final merchantFree = _merchCtrl.text.trim().isEmpty || _merchCtrl.text == _suggestedMerchant;
+              final fillCategory = catFree && category != null;
+              final fillMerchant = merchantFree && picked.merchant != null;
+              setState(() {
+                // The earlier pick's, where this one has none to give.
+                if (catFree && !fillCategory && _suggestedCat != null) _catId = null;
+                if (merchantFree && !fillMerchant && _suggestedMerchant != null) _merchCtrl.clear();
+                if (fillCategory) _catId = category.id;
+                if (fillMerchant) _merchCtrl.text = picked.merchant!;
+                _suggestedCat = fillCategory ? category.id : null;
+                _suggestedMerchant = fillMerchant ? picked.merchant : null;
+              });
+              if (fillCategory && fillMerchant) return l.filledCategoryMerchant(picked.text);
+              if (fillCategory) return l.filledCategory(picked.text);
+              if (fillMerchant) return l.filledMerchant(picked.text);
+              return null;
+            },
+            // Changed since, by hand: kept.
+            onCleared: () => setState(() {
+              if (_suggestedCat != null && _catId == _suggestedCat) _catId = null;
+              if (_suggestedMerchant != null && _merchCtrl.text == _suggestedMerchant) _merchCtrl.clear();
+              _suggestedCat = null;
+              _suggestedMerchant = null;
+            }),
+          ),
           const SizedBox(height: 12),
           MerchantField(controller: _merchCtrl),
           const SizedBox(height: 12),

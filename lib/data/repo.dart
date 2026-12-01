@@ -2,6 +2,7 @@ import 'package:sqflite_sqlcipher/sqflite.dart' as sq;
 
 import '../models/models.dart';
 import '../utils/budget_period.dart';
+import '../utils/loose_text.dart';
 import '../utils/recurring.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/app_settings.dart';
@@ -284,6 +285,41 @@ class FinanceRepo {
       args.add(merchant);
     }
     return (where: where.isEmpty ? null : where.join(' AND '), args: args);
+  }
+
+  /// What the entry form's Description suggests: each description used
+  /// before, once per type however it was written ([looseText]), as last
+  /// typed, with how often it was used and its last entry's category and
+  /// merchant, most recent first. Entries of loans, savings circles and
+  /// recurring items are left out: the app names those itself.
+  Future<List<DescriptionSuggestion>> descriptionSuggestions() async {
+    final store = await _db;
+    // One row per description, not per entry: the database counts them,
+    // and SQLite gives the other columns from the row MAX() picks, the
+    // newest (as Activity orders: date, then entry time, then id).
+    final rows = await store.db.rawQuery('''
+      SELECT description, type, category_id, merchant, count(*) AS uses,
+        max(date || ' ' || coalesce(created_at, '') || ' ' || printf('%012d', id)) AS latest
+      FROM transactions
+      WHERE trim(description) != '' AND loan_id IS NULL AND circle_id IS NULL AND uid NOT LIKE 'rec:%'
+      GROUP BY type, lower(trim(description))
+      ORDER BY latest DESC''');
+    // Then the loose forms SQL can't see (Arabic letters, non-ASCII case).
+    final byKey = <String, DescriptionSuggestion>{};
+    for (final r in rows) {
+      final text = (r['description'] as String).trim();
+      final type = r['type'] as String;
+      final uses = r['uses'] as int;
+      final seen = byKey['$type\u0000${looseText(text)}'];
+      if (seen != null) {
+        seen.uses += uses;
+        continue;
+      }
+      final merchant = (r['merchant'] as String?)?.trim();
+      byKey['$type\u0000${looseText(text)}'] = DescriptionSuggestion(
+          text: text, type: type, categoryId: r['category_id'] as int?, merchant: merchant == null || merchant.isEmpty ? null : merchant, uses: uses);
+    }
+    return byKey.values.toList();
   }
 
   Future<int> insertTransaction({

@@ -670,5 +670,10 @@
   "clearDate": "مسح التاريخ",
   "autoAdd": "إضافة تلقائية",
   "autoAddHint": "في كل موعد استحقاق، وعند وقته، يُضاف إلى الحركات تلقائيًا. المواعيد التي سبقت تشغيله لا تُضاف.",
-  "autoAddShort": "تلقائي"
+  "autoAddShort": "تلقائي",
+  "filledCategoryMerchant": "الفئة والمتجر من آخر «{name}»",
+  "filledCategory": "الفئة من آخر «{name}»",
+  "filledMerchant": "المتجر من آخر «{name}»",
+  "clearSuggestion": "مسح مع ما ملأه",
+  "clearMerchant": "مسح المتجر"
 }
