@@ -169,7 +169,7 @@ Updating keeps your data: the database lives in `~/.local/share/pocket_sense/` o
 
 ## Building from source
 
-You need Flutter (stable, Dart `^3.13.4`), plus the Android SDK for Android, for Linux the Flutter desktop toolchain and `libsecret-1-dev`, or for Windows Visual Studio 2022 with **Desktop development with C++** (Windows builds only on Windows).
+You need Flutter 3.50.1 (the version `pubspec.yaml` pins, which CI and F-Droid build with; Dart `^3.14.0`), plus the Android SDK for Android, for Linux the Flutter desktop toolchain and `libsecret-1-dev`, or for Windows Visual Studio 2022 with **Desktop development with C++** (Windows builds only on Windows).
 
 ```sh
 flutter pub get

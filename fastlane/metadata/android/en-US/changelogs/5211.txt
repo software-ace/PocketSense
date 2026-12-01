@@ -1,0 +1,5 @@
+• New: recurring items add themselves to Activity on their due dates; you can switch it off per item.
+• New: budgets over several categories, and tap a pie slice on Home to see its entries.
+• New: Activity grouped by day with each day's spending, a Date filter, and descriptions suggested from your past entries.
+• New: transfers in CSV files; Loans and Savings circles can be hidden from Home.
+• Update all your paired devices: sync needs the same version on each.
