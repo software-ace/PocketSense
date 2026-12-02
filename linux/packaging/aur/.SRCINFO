@@ -1,6 +1,6 @@
 pkgbase = pocket-sense-bin
 	pkgdesc = Offline, encrypted personal finance tracker, in English and Arabic
-	pkgver = 2.8.0
+	pkgver = 2.8.1
 	pkgrel = 1
 	url = https://github.com/software-ace/PocketSense
 	arch = x86_64
@@ -18,7 +18,7 @@ pkgbase = pocket-sense-bin
 	conflicts = pocket-sense
 	options = !strip
 	options = !debug
-	source = https://github.com/software-ace/PocketSense/releases/download/v2.8.0/PocketSense-v2.8.0-linux-x64.deb
-	sha256sums = 81f853bc3364f976ad2bb61691aa697808fdc55530a1247f206216a1d3bdb529
+	source = https://github.com/software-ace/PocketSense/releases/download/v2.8.1/PocketSense-v2.8.1-linux-x64.deb
+	sha256sums = d38ee1d518c8a64ebd1937440338109205acddba9bf89cd5b76afb45bb13cb9a
 
 pkgname = pocket-sense-bin
