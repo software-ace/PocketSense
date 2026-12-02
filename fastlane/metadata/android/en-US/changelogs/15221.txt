@@ -1,0 +1,3 @@
+• Fixed: 2.8.0 couldn't be built for F-Droid, so it reaches F-Droid with this version: recurring items that add themselves, budgets over several categories, tap a pie slice to see its entries, and Activity by day.
+• Fixed: phones that installed 2.8.0 from GitHub keep getting updates.
+• Update all your paired devices: sync needs the same version on each.
