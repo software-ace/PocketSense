@@ -40,10 +40,9 @@ android {
         // there so the supported-device range does not change silently.
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
+        // The build number from pubspec.yaml. Split APKs get × 10 + ABI below;
+        // Flutter's own offset is off (force-version-code-ignoring-abi in
+        // gradle.properties).
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -109,7 +108,8 @@ dependencies {
 
 // F-Droid's version code scheme for per-ABI APKs: build number × 10 + ABI,
 // so a newer version always outranks an older one whatever the ABI.
-// (Flutter's own split adds 1000 × ABI instead.)
+// (Flutter's own split adds 1000 × ABI instead; gradle.properties turns that
+// off, and the release workflow checks the codes in the built APKs.)
 val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
 android.applicationVariants.configureEach {
     val variant = this

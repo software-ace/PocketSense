@@ -91,6 +91,22 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: flutter build apk --release --split-per-abi
 
+      # Each APK must carry build × 10 + ABI, and on a tag also be above every
+      # APK of the previous release, or its users can't update. Flutter 3.50
+      # once changed these codes without a word (issue #42); this fails the
+      # run before anything is published.
+      - name: Check APK version codes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=()
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            previous=$(gh release list --exclude-drafts --limit 20 --json tagName \
+              --jq '[.[] | select(.tagName != env.GITHUB_REF_NAME)][0].tagName // empty')
+            if [ -n "$previous" ]; then args=(--above-release "$previous"); fi
+          fi
+          .github/scripts/check-apk-version-codes.sh "${args[@]}" build/app/outputs/flutter-apk/app-*-release.apk
+
       # app-arm64-v8a-release.apk → PocketSense-v1.2.1-arm64-v8a.apk
       - name: Rename artifacts
         run: |
