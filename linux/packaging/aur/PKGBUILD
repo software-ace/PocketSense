@@ -2,7 +2,7 @@
 # Repackages the release .deb, so the files and paths match the .deb/.rpm
 # (linux/packaging/nfpm.yaml). Bump pkgver and sha256sums each release.
 pkgname=pocket-sense-bin
-pkgver=2.8.1
+pkgver=2.9.0
 pkgrel=1
 pkgdesc='Offline, encrypted personal finance tracker, in English and Arabic'
 arch=('x86_64')
@@ -16,7 +16,7 @@ conflicts=('pocket-sense')
 # Prebuilt Flutter engine and Dart AOT snapshot: stripping can break them.
 options=('!strip' '!debug')
 source=("$url/releases/download/v$pkgver/PocketSense-v$pkgver-linux-x64.deb")
-sha256sums=('d38ee1d518c8a64ebd1937440338109205acddba9bf89cd5b76afb45bb13cb9a')
+sha256sums=('1bc5f1b6565b9f037a5b16a28f940da7adb449031fda8c6511472079a41df134')
 
 package() {
   bsdtar -xf data.tar.gz -C "$pkgdir"
