@@ -1,0 +1,4 @@
+• New: See entries on each budget lists what it counts this week or month.
+• New: Budget vs Spending on Home shows each month of a year against its limit, for one budget or all of them.
+• Improved: when you change a budget's limit, earlier months keep the limit they had.
+• Update all your paired devices: sync needs the same version on each.
