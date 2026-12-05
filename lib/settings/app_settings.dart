@@ -253,7 +253,7 @@ class AppSettings {
 }
 
 /// What Home can show, in its default order.
-enum HomeSection { totals, accounts, loans, circles, daily, category, merchant, monthTotals, monthly, pace, weekday, recent }
+enum HomeSection { totals, accounts, loans, circles, daily, category, merchant, monthTotals, monthly, budgets, pace, weekday, recent }
 
 /// Rail tabs on the desktop, so Home and its settings leave them out there.
 const desktopTabSections = {HomeSection.loans, HomeSection.circles, HomeSection.accounts};

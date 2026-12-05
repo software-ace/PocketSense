@@ -4153,6 +4153,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear merchant'**
   String get clearMerchant;
+
+  /// No description provided for @chartBudgetVsSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget vs Spending'**
+  String get chartBudgetVsSpending;
+
+  /// No description provided for @budgetsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All budgets'**
+  String get budgetsAll;
+
+  /// No description provided for @budgetChartSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get budgetChartSpent;
+
+  /// No description provided for @budgetChartOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over'**
+  String get budgetChartOver;
+
+  /// No description provided for @budgetChartLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit that month'**
+  String get budgetChartLimit;
+
+  /// No description provided for @seeEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'See entries'**
+  String get seeEntries;
+
+  /// No description provided for @budgetMonthSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}, so far'**
+  String budgetMonthSoFar(String month);
+
+  /// No description provided for @budgetSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {spent}'**
+  String budgetSpent(String spent);
+
+  /// No description provided for @budgetSpentOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {spent} of {limit}'**
+  String budgetSpentOf(String spent, String limit);
+
+  /// No description provided for @budgetNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No budget this month'**
+  String get budgetNoLimit;
+
+  /// No description provided for @budgetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} started in {month}.'**
+  String budgetStarted(String name, String month);
+
+  /// No description provided for @budgetLimitThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit then: {then}. Today: {now}.'**
+  String budgetLimitThen(String then, String now);
+
+  /// No description provided for @budgetPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a month'**
+  String budgetPerMonth(String amount);
+
+  /// No description provided for @budgetPerWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a week'**
+  String budgetPerWeek(String amount);
+
+  /// No description provided for @budgetLimitChangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The new limit counts from {month}. Earlier months keep {amount}.'**
+  String budgetLimitChangeHint(String month, String amount);
+
+  /// No description provided for @budgetOfLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'of {amount}'**
+  String budgetOfLimit(String amount);
+
+  /// No description provided for @budgetWeeklyPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a week × {days} days'**
+  String budgetWeeklyPerDay(String amount, int days);
+
+  /// No description provided for @budgetWeeklyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly limits count per day of the month.'**
+  String get budgetWeeklyAll;
 }
 
 class _AppLocalizationsDelegate

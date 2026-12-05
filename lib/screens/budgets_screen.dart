@@ -11,6 +11,7 @@ import '../widgets/amount_field.dart';
 import '../widgets/state_views.dart';
 import '../widgets/swipe_delete_background.dart';
 import '../widgets/data_aware.dart';
+import 'chart_drilldown.dart';
 import 'settings_screen.dart';
 import 'sync_screen.dart';
 
@@ -82,6 +83,17 @@ class _BudgetsScreenState extends State<BudgetsScreen> with DataAware {
     if (r == _BudgetDialog.deleteResult && existing != null) await _delete(existing);
   }
 
+  // #43: the entries it counts this period, largest first.
+  void _openEntries(Budget b, DateTime start, DateTime end, Color color) => showPieDrilldown(
+        context,
+        kind: PieKind.budget,
+        from: start,
+        to: end,
+        period: _periodLabel(context.l10n, b.period, start, end),
+        slice: PieSlice(key: b.id, label: budgetLabel(context.l10n, b), fils: 0, color: color, categoryIds: b.categoryIds.toSet(), limitText: formatMoney(b.limitFils)),
+        desktop: PlatformUi.isDesktop(context),
+      );
+
   Future<bool> _confirmDelete(Budget b) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -150,8 +162,9 @@ class _BudgetsScreenState extends State<BudgetsScreen> with DataAware {
 
                                 final card = Card(
                                   margin: const EdgeInsets.symmetric(vertical: 6),
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(12),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                  InkWell(
                                     onTap: () => _edit(b),
                                     onSecondaryTapDown: (_) => _delete(b),
                                     child: Padding(
@@ -192,6 +205,22 @@ class _BudgetsScreenState extends State<BudgetsScreen> with DataAware {
                                       ]),
                                     ),
                                   ),
+                                  // Tapping the card edits it, as before; its entries open from here.
+                                  const Divider(height: 1),
+                                  InkWell(
+                                    onTap: () => _openEntries(b, p.start, p.end, color),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(minHeight: 48),
+                                      child: Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: desktop ? 20 : 14),
+                                        child: Row(children: [
+                                          Expanded(child: Text(l.seeEntries, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary))),
+                                          Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.primary),
+                                        ]),
+                                      ),
+                                    ),
+                                  ),
+                                  ]),
                                 );
                                 if (desktop) return card;
                                 return Dismissible(
@@ -324,6 +353,28 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                 selected: {_period},
                 onSelectionChanged: (s) => setState(() => _period = s.first),
               ),
+              // #43: a new limit doesn't rewrite the months before.
+              if (widget.existing case final old?)
+                ValueListenableBuilder(
+                  valueListenable: _amtCtrl,
+                  builder: (context, _, _) {
+                    final fils = parseAmount(_amtCtrl.text);
+                    // What last month had: a change earlier this month already
+                    // kept it, and a budget made this month had none.
+                    final now = DateTime.now();
+                    final last = old.limitSetFor(DateTime(now.year, now.month - 1));
+                    if (fils == null || last.limitFils == null || (fils == old.limitFils && _period == old.period)) return const SizedBox.shrink();
+                    final was = (last.period == 'weekly' ? l.budgetPerWeek : l.budgetPerMonth)(formatMoney(last.limitFils, showHidden: true));
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(Icons.info_outline, size: 18, color: theme.colorScheme.primary),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(l.budgetLimitChangeHint(DateFormat.yMMMM().format(DateTime.now()), was), style: theme.textTheme.bodySmall)),
+                      ]),
+                    );
+                  },
+                ),
               const SizedBox(height: 16),
               FormField<void>(
                 // Only what the list shows: one changed to income since

@@ -1759,5 +1759,108 @@
     }
   },
   "clearSuggestion": "Clear, with what it filled in",
-  "clearMerchant": "Clear merchant"
+  "clearMerchant": "Clear merchant",
+  "chartBudgetVsSpending": "Budget vs Spending",
+  "budgetsAll": "All budgets",
+  "budgetChartSpent": "Spent",
+  "budgetChartOver": "Over",
+  "budgetChartLimit": "Limit that month",
+  "seeEntries": "See entries",
+  "budgetMonthSoFar": "{month}, so far",
+  "@budgetMonthSoFar": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetSpent": "Spent {spent}",
+  "@budgetSpent": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetSpentOf": "Spent {spent} of {limit}",
+  "@budgetSpentOf": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetNoLimit": "No budget this month",
+  "budgetStarted": "{name} started in {month}.",
+  "@budgetStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLimitThen": "Limit then: {then}. Today: {now}.",
+  "@budgetLimitThen": {
+    "placeholders": {
+      "then": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPerMonth": "{amount} a month",
+  "@budgetPerMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPerWeek": "{amount} a week",
+  "@budgetPerWeek": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLimitChangeHint": "The new limit counts from {month}. Earlier months keep {amount}.",
+  "@budgetLimitChangeHint": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOfLimit": "of {amount}",
+  "@budgetOfLimit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetWeeklyPerDay": "{amount} a week × {days} days",
+  "@budgetWeeklyPerDay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetWeeklyAll": "Weekly limits count per day of the month."
 }

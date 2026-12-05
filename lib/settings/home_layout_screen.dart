@@ -19,6 +19,7 @@ class HomeLayoutScreen extends StatelessWidget {
         HomeSection.merchant => l.chartByMerchant,
         HomeSection.monthTotals => l.chartMonthTotals,
         HomeSection.monthly => l.chartMonthly,
+        HomeSection.budgets => l.chartBudgetVsSpending,
         HomeSection.pace => l.chartPace,
         HomeSection.weekday => l.chartWeekday,
         HomeSection.recent => l.recentActivity,

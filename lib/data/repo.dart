@@ -402,6 +402,8 @@ class FinanceRepo {
         name: name == null || name.isEmpty ? null : name,
         categoryNames: [for (final c in named) c.name],
         categoryColor: picked.firstOrNull?.color,
+        // Checked on the way in (sync, backup); unreadable here is none.
+        limitHistory: parseLimitHistory(m['limit_history']) ?? const [],
       );
     }).toList();
   }
@@ -449,11 +451,60 @@ class FinanceRepo {
     };
   }
 
-  Future<int> insertBudget({required List<int> categoryIds, required int limitFils, String period = 'monthly', String? name}) async =>
-      (await _db).insertRow('budgets', _budgetValues(categoryIds, limitFils, period, name));
+  /// #43: it didn't exist before [now]'s month, so earlier months show no
+  /// limit.
+  Future<int> insertBudget({required List<int> categoryIds, required int limitFils, String period = 'monthly', String? name, DateTime? now}) async {
+    final at = now ?? DateTime.now();
+    return (await _db).insertRow('budgets', {
+      ..._budgetValues(categoryIds, limitFils, period, name),
+      'limit_history': encodeLimitHistory([(to: DateTime(at.year, at.month), limitFils: null, period: period)]),
+    });
+  }
 
-  Future<void> updateBudget(int id, {required List<int> categoryIds, required int limitFils, required String period, String? name}) async =>
-      (await _db).updateRow('budgets', id, _budgetValues(categoryIds, limitFils, period, name));
+  /// #43: a new limit or period counts from [now]'s month; the months
+  /// before keep the one they had.
+  Future<void> updateBudget(int id, {required List<int> categoryIds, required int limitFils, required String period, String? name, DateTime? now}) async {
+    final store = await _db;
+    await store.write((txn) async {
+      final old = (await txn.query('budgets', columns: ['limit_fils', 'period', 'limit_history'], where: 'id = ?', whereArgs: [id])).firstOrNull;
+      final values = _budgetValues(categoryIds, limitFils, period, name);
+      if (old != null && (old['limit_fils'] != limitFils || old['period'] != period)) {
+        values['limit_history'] = encodeLimitHistory(recordLimitChange(parseLimitHistory(old['limit_history']) ?? const [],
+            oldFils: old['limit_fils'] as int, oldPeriod: old['period'] as String? ?? 'monthly', now: now ?? DateTime.now()));
+      }
+      await store.updateIn(txn, 'budgets', id, values);
+    });
+  }
+
+  /// #43: each month of [year], what was spent in the categories of
+  /// [budgetId]'s budget (or of every budget, each category counted once)
+  /// and what the budget allowed that month, as it was then. A null limit:
+  /// none of them existed yet. A month counts only the categories of the
+  /// budgets that existed then, so one made in March doesn't push February
+  /// over the limits of the others; with none, it counts them all.
+  Future<List<({DateTime month, int spentFils, int? limitFils})>> budgetMonths(int year, {int? budgetId}) async {
+    final picked = [for (final b in await budgets()) if (budgetId == null || b.id == budgetId) b];
+    // Spending per category, per month.
+    final spent = <int, List<int>>{for (final b in picked) for (final id in b.categoryIds) id: List.filled(12, 0)};
+    if (spent.isNotEmpty) {
+      for (final t in await transactions(from: DateTime(year), to: DateTime(year, 12, 31), type: 'expense', limit: 1 << 30)) {
+        if (t.date.year == year) spent[t.categoryId]?[t.date.month - 1] += t.amountFils;
+      }
+    }
+    return [
+      for (var m = 1; m <= 12; m++)
+        () {
+          final month = DateTime(year, m);
+          final active = [for (final b in picked) if (b.monthlyLimitFor(month) != null) b];
+          final ids = {for (final b in active.isEmpty ? picked : active) ...b.categoryIds};
+          return (
+            month: month,
+            spentFils: ids.fold(0, (a, id) => a + spent[id]![m - 1]),
+            limitFils: active.isEmpty ? null : active.fold<int>(0, (a, b) => a + b.monthlyLimitFor(month)!),
+          );
+        }(),
+    ];
+  }
 
   Future<void> deleteBudget(int id) async {
     final store = await _db;

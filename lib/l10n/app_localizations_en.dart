@@ -2720,4 +2720,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearMerchant => 'Clear merchant';
+
+  @override
+  String get chartBudgetVsSpending => 'Budget vs Spending';
+
+  @override
+  String get budgetsAll => 'All budgets';
+
+  @override
+  String get budgetChartSpent => 'Spent';
+
+  @override
+  String get budgetChartOver => 'Over';
+
+  @override
+  String get budgetChartLimit => 'Limit that month';
+
+  @override
+  String get seeEntries => 'See entries';
+
+  @override
+  String budgetMonthSoFar(String month) {
+    return '$month, so far';
+  }
+
+  @override
+  String budgetSpent(String spent) {
+    return 'Spent $spent';
+  }
+
+  @override
+  String budgetSpentOf(String spent, String limit) {
+    return 'Spent $spent of $limit';
+  }
+
+  @override
+  String get budgetNoLimit => 'No budget this month';
+
+  @override
+  String budgetStarted(String name, String month) {
+    return '$name started in $month.';
+  }
+
+  @override
+  String budgetLimitThen(String then, String now) {
+    return 'Limit then: $then. Today: $now.';
+  }
+
+  @override
+  String budgetPerMonth(String amount) {
+    return '$amount a month';
+  }
+
+  @override
+  String budgetPerWeek(String amount) {
+    return '$amount a week';
+  }
+
+  @override
+  String budgetLimitChangeHint(String month, String amount) {
+    return 'The new limit counts from $month. Earlier months keep $amount.';
+  }
+
+  @override
+  String budgetOfLimit(String amount) {
+    return 'of $amount';
+  }
+
+  @override
+  String budgetWeeklyPerDay(String amount, int days) {
+    return '$amount a week × $days days';
+  }
+
+  @override
+  String get budgetWeeklyAll => 'Weekly limits count per day of the month.';
 }

@@ -6,6 +6,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart' show ConflictAlgorithm;
 
 import '../security/pbkdf2.dart';
+import '../utils/budget_period.dart' show parseLimitHistory;
 import '../utils/format.dart';
 import 'csv_files.dart';
 import 'db_key.dart';
@@ -100,11 +101,12 @@ class Backup {
 
   /// 2 added loans, 3 accounts and transfers, 4 savings circles, 5
   /// subcategories (a category's parent_id), 6 budgets over several
-  /// categories (category_ids, name). An older
+  /// categories (category_ids, name), 7 budgets' past limits
+  /// (limit_history). An older
   /// file still imports (its entries go into one Cash account, as on
   /// upgrade); an older app refuses a newer file rather than drop what it
   /// can't hold.
-  static const version = 6;
+  static const version = 7;
 
   // Parents first: this is the insert order, and reversed the delete order.
   static const _tables = ['categories', 'merchants', 'loans', 'circles', 'accounts', 'transactions', 'budgets', 'recurring_expenses', 'transfers'];
@@ -155,6 +157,7 @@ class Backup {
       throw BackupException(BackupProblem.badData, '$table: category_ids $ids');
     }
     if (table == 'budgets' && r['name'] != null && r['name'] is! String) throw BackupException(BackupProblem.badData, '$table: name');
+    if (parseLimitHistory(r['limit_history']) == null) throw BackupException(BackupProblem.badData, '$table: limit_history');
     // Only known columns: a newer app's extra fields are dropped rather than
     // failing the insert.
     return {for (final e in r.entries) if (columns.contains(e.key)) e.key as String: e.value};

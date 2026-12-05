@@ -2800,4 +2800,78 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clearMerchant => 'مسح المتجر';
+
+  @override
+  String get chartBudgetVsSpending => 'الميزانية مقابل الإنفاق';
+
+  @override
+  String get budgetsAll => 'كل الميزانيات';
+
+  @override
+  String get budgetChartSpent => 'المصروف';
+
+  @override
+  String get budgetChartOver => 'تجاوز';
+
+  @override
+  String get budgetChartLimit => 'سقف ذلك الشهر';
+
+  @override
+  String get seeEntries => 'عرض الحركات';
+
+  @override
+  String budgetMonthSoFar(String month) {
+    return '$month حتى الآن';
+  }
+
+  @override
+  String budgetSpent(String spent) {
+    return 'أُنفق $spent';
+  }
+
+  @override
+  String budgetSpentOf(String spent, String limit) {
+    return 'أُنفق $spent من $limit';
+  }
+
+  @override
+  String get budgetNoLimit => 'لا ميزانية في هذا الشهر';
+
+  @override
+  String budgetStarted(String name, String month) {
+    return 'بدأت ميزانية $name في $month.';
+  }
+
+  @override
+  String budgetLimitThen(String then, String now) {
+    return 'السقف حينها: $then. اليوم: $now.';
+  }
+
+  @override
+  String budgetPerMonth(String amount) {
+    return '$amount شهريًا';
+  }
+
+  @override
+  String budgetPerWeek(String amount) {
+    return '$amount أسبوعيًا';
+  }
+
+  @override
+  String budgetLimitChangeHint(String month, String amount) {
+    return 'يُحتسب السقف الجديد من $month. تبقى الأشهر السابقة على $amount.';
+  }
+
+  @override
+  String budgetOfLimit(String amount) {
+    return 'من $amount';
+  }
+
+  @override
+  String budgetWeeklyPerDay(String amount, int days) {
+    return '$amount أسبوعيًا × $days يومًا';
+  }
+
+  @override
+  String get budgetWeeklyAll => 'السقوف الأسبوعية تُحتسب لكل يوم من الشهر.';
 }

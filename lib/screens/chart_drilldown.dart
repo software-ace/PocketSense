@@ -14,15 +14,15 @@ import 'transactions_screen.dart' show confirmDeleteTransaction, editTransaction
 // #37: tap a slice of a Home pie (or its legend row) to see the entries
 // behind it for the pie's month, largest first.
 
-/// The Home pies that open into their entries.
-enum PieKind { category, merchant, totals }
+/// The Home pies that open into their entries, and (#43) a budget's.
+enum PieKind { category, merchant, totals, budget }
 
 /// One slice of a Home pie. [key] says which entries it holds: the
 /// top-level category's id (null: uncategorized), a
 /// [FinanceRepo.merchantKey] ('' : no merchant) or [otherMerchants], or
 /// 'income' / 'expense'.
 class PieSlice {
-  const PieSlice({required this.key, required this.label, required this.fils, required this.color, this.members});
+  const PieSlice({required this.key, required this.label, required this.fils, required this.color, this.members, this.categoryIds, this.limitText});
   final Object? key;
   final String label;
   final int fils;
@@ -30,6 +30,13 @@ class PieSlice {
 
   /// The merchant keys in [otherMerchants].
   final Set<String>? members;
+
+  /// A budget's: the categories it counts, each only its own entries.
+  final Set<int>? categoryIds;
+
+  /// A budget's limit for the time shown, as said on Home; null: it had
+  /// none then.
+  final String? limitText;
 
   static const otherMerchants = '\u0000other';
 }
@@ -68,13 +75,15 @@ List<PieSlice> totalsSlices(({int income, int expense}) totals, AppLocalizations
 
 /// Opens the entries behind [slice] of a [kind] pie between [from] and
 /// [to]; without a [slice], every slice ranked by amount, to pick one. A
-/// sheet on a phone, a dialog on the desktop.
+/// sheet on a phone, a dialog on the desktop. [period] names the time
+/// shown, for one that isn't a month ("This week · …").
 Future<void> showPieDrilldown(
   BuildContext context, {
   required PieKind kind,
   required DateTime from,
   required DateTime to,
   PieSlice? slice,
+  String? period,
   required bool desktop,
 }) {
   if (desktop) {
@@ -85,7 +94,7 @@ Future<void> showPieDrilldown(
         child: SizedBox(
           width: 520,
           height: 640,
-          child: _Drilldown(kind: kind, from: from, to: to, slice: slice),
+          child: _Drilldown(kind: kind, from: from, to: to, slice: slice, period: period),
         ),
       ),
     );
@@ -103,16 +112,17 @@ Future<void> showPieDrilldown(
       maxChildSize: 1,
       snap: true,
       snapSizes: const [0.56],
-      builder: (_, controller) => _Drilldown(kind: kind, from: from, to: to, slice: slice, controller: controller),
+      builder: (_, controller) => _Drilldown(kind: kind, from: from, to: to, slice: slice, period: period, controller: controller),
     ),
   );
 }
 
 class _Drilldown extends StatefulWidget {
-  const _Drilldown({required this.kind, required this.from, required this.to, this.slice, this.controller});
+  const _Drilldown({required this.kind, required this.from, required this.to, this.slice, this.period, this.controller});
   final PieKind kind;
   final DateTime from, to;
   final PieSlice? slice;
+  final String? period;
 
   /// The sheet's, so scrolling the list grows it first; null in a dialog.
   final ScrollController? controller;
@@ -157,14 +167,16 @@ class _DrilldownState extends State<_Drilldown> with DataAware {
       PieKind.category => categorySlices(await _repo.spendingByCategory(from, to), l),
       PieKind.merchant => merchantSlices(await _repo.spendingByMerchant(from, to), l),
       PieKind.totals => totalsSlices(await _repo.totals(from, to), l, theme),
+      PieKind.budget => [widget.slice!],
     };
     final txs = await _repo.transactions(from: from, to: to, limit: 1 << 30);
     if (!mounted) return;
     setState(() {
       _cats = {for (final c in cats) c.id: c};
       _slices = [
+        // A budget's stays open with no entries: it says so.
         for (final s in slices)
-          if (s.fils > 0) s,
+          if (s.fils > 0 || widget.kind == PieKind.budget) s,
       ];
       _txs = txs;
       _loading = false;
@@ -191,13 +203,19 @@ class _DrilldownState extends State<_Drilldown> with DataAware {
     PieKind.category => t.type == 'expense' && _top(t.categoryId) == s.key,
     PieKind.merchant => t.type == 'expense' && (s.members?.contains(FinanceRepo.merchantKey(t.merchant)) ?? FinanceRepo.merchantKey(t.merchant) == s.key),
     PieKind.totals => t.type == s.key,
+    PieKind.budget => t.type == 'expense' && s.categoryIds!.contains(t.categoryId),
   };
 
   // A category's chips are its subcategories; every other slice's, the
   // top-level categories.
   bool get _bySubcategory => widget.kind == PieKind.category;
 
-  Object? _chipKey(int? categoryId) => _bySubcategory ? (_cats.containsKey(categoryId) ? categoryId : null) : _top(categoryId);
+  // A budget's chips are its own categories: each counts only itself.
+  Object? _chipKey(int? categoryId) => widget.kind == PieKind.budget
+      ? categoryId
+      : _bySubcategory
+          ? (_cats.containsKey(categoryId) ? categoryId : null)
+          : _top(categoryId);
 
   /// One level down, where the list is short: a category's subcategories
   /// (with "Food, no subcategory" for its own entries, when it has some),
@@ -238,7 +256,12 @@ class _DrilldownState extends State<_Drilldown> with DataAware {
     final saved = await editTransaction(_inner ?? context, t);
     if (saved == null || !mounted || saved.categoryId == t.categoryId) return;
     // Moved somewhere this list doesn't show: say where it went.
-    final stays = (widget.kind != PieKind.category || _top(saved.categoryId) == _key) && _chipShows(saved.categoryId);
+    final stays = switch (widget.kind) {
+          PieKind.category => _top(saved.categoryId) == _key,
+          PieKind.budget => _slice?.categoryIds?.contains(saved.categoryId) ?? false,
+          _ => true,
+        } &&
+        _chipShows(saved.categoryId);
     if (!stays) _say(l.drillMovedTo(_cats[saved.categoryId]?.name ?? l.uncategorized));
   }
 
@@ -289,7 +312,7 @@ class _DrilldownState extends State<_Drilldown> with DataAware {
     );
   }
 
-  String get _month => DateFormat.yMMMM().format(widget.from);
+  String get _month => widget.period ?? DateFormat.yMMMM().format(widget.from);
 
   int _percent(int part, int whole) => whole == 0 ? 0 : (part * 100 / whole).round();
 
@@ -369,6 +392,7 @@ class _DrilldownState extends State<_Drilldown> with DataAware {
       PieKind.category => l.chartByCategory,
       PieKind.merchant => l.chartByMerchant,
       PieKind.totals => l.chartMonthTotals,
+      PieKind.budget => l.navBudgets, // a budget opens on its entries, never the list
     };
     return CustomScrollView(
       controller: widget.controller,
@@ -437,9 +461,12 @@ class _DrilldownState extends State<_Drilldown> with DataAware {
     final income = slice.key == 'income';
     final base = _txs.where((t) => t.type == (income ? 'income' : 'expense')).fold<int>(0, (a, t) => a + t.amountFils);
     final month = DateFormat.MMMM().format(widget.from);
-    final share = widget.kind == PieKind.totals && identical(_chip, _all)
-        ? null
-        : (income ? l.drillShareOfIncome : l.drillShareOfSpending)(_percent(total, base), month);
+    final share = switch (widget.kind) {
+      // Against its limit, for all of it.
+      PieKind.budget => identical(_chip, _all) && slice.limitText != null ? l.budgetOfLimit(slice.limitText!) : null,
+      PieKind.totals when identical(_chip, _all) => null,
+      _ => (income ? l.drillShareOfIncome : l.drillShareOfSpending)(_percent(total, base), month),
+    };
 
     return CustomScrollView(
       controller: widget.controller,

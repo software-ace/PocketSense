@@ -1,4 +1,5 @@
 import '../utils/recurring.dart' show addMonths;
+import '../utils/budget_period.dart' as budget_period;
 
 // Row models for the on-device database. fromMap takes a row (snake_case
 // keys), plus category_name / category_color where the repo joins them in.
@@ -124,6 +125,9 @@ class Budget {
   /// The first category's color.
   final String? categoryColor;
 
+  /// #43: the limits it had before, oldest first ([budget_period.LimitChange]).
+  final List<budget_period.LimitChange> limitHistory;
+
   Budget({
     required this.id,
     required this.categoryIds,
@@ -132,7 +136,14 @@ class Budget {
     this.name,
     this.categoryNames = const [],
     this.categoryColor,
+    this.limitHistory = const [],
   });
+
+  /// The limit as it was set for [month]: null before the budget existed.
+  ({int? limitFils, String period}) limitSetFor(DateTime month) => budget_period.limitSetFor(limitHistory, limitFils, period, month);
+
+  /// What it allowed in [month], as a monthly amount; null before it existed.
+  int? monthlyLimitFor(DateTime month) => budget_period.monthlyLimitFor(limitHistory, limitFils, period, month);
 }
 
 class RecurringExpense {

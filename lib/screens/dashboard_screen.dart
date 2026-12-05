@@ -16,6 +16,7 @@ import '../widgets/data_aware.dart';
 import '../settings/manage_accounts_screen.dart';
 import '../settings/app_style.dart';
 import 'accounts_screen.dart';
+import 'budgets_screen.dart' show budgetLabel;
 import 'chart_drilldown.dart';
 import 'circles_screen.dart';
 import 'loans_screen.dart';
@@ -31,7 +32,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 /// The charts on Home that show a month you pick, each its own.
-enum _Chart { category, merchant, totals }
+enum _Chart { category, merchant, totals, budgets }
 
 class _DashboardScreenState extends State<DashboardScreen> with DataAware {
   final _repo = FinanceRepo();
@@ -54,6 +55,10 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
   List<Loan> _loans = [];
   List<Circle> _circles = [];
   List<Account> _accounts = [];
+  // #43: Budget vs Spending. A null budget: all of them.
+  List<Budget> _budgets = [];
+  int? _budgetId;
+  List<({DateTime month, int spentFils, int? limitFils})> _budgetMonths = [];
   // The slice a mouse is over, per pie: named in its middle (desktop).
   final _hovered = <_Chart, int>{};
 
@@ -103,6 +108,8 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
         _repo.totals(_pickedFrom(_Chart.totals, now), _pickedTo(_Chart.totals, now)),
         _repo.accounts(),
         _repo.circles(),
+        _repo.budgets(),
+        _repo.budgetMonths(_pickedFrom(_Chart.budgets, now).year, budgetId: _budgetId),
       ]);
 
       if (!mounted) return;
@@ -121,8 +128,12 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
         _pickedTotals = results[11] as ({int income, int expense});
         _accounts = results[12] as List<Account>;
         _circles = results[13] as List<Circle>;
+        _budgets = results[14] as List<Budget>;
+        _budgetMonths = results[15] as List<({DateTime month, int spentFils, int? limitFils})>;
         _loading = false;
       });
+      // The budget it showed was deleted: back to all of them.
+      if (_budgetId != null && !_budgets.any((b) => b.id == _budgetId)) _pickBudget(null);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -154,7 +165,20 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
       case _Chart.totals:
         final v = await _repo.totals(from, to);
         if (mounted) setState(() => _pickedTotals = v);
+      case _Chart.budgets:
+        await _reloadBudgetMonths();
     }
+  }
+
+  // The picked month's whole year.
+  Future<void> _reloadBudgetMonths() async {
+    final v = await _repo.budgetMonths(_pickedFrom(_Chart.budgets, DateTime.now()).year, budgetId: _budgetId);
+    if (mounted) setState(() => _budgetMonths = v);
+  }
+
+  void _pickBudget(int? id) {
+    setState(() => _budgetId = id);
+    _reloadBudgetMonths();
   }
 
   // Which month the chart shows: a year column and a month column, each
@@ -253,6 +277,8 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
           HomeSection.monthTotals =>
             _chartCard(theme, l.chartMonthTotals, _buildMonthTotalsChart(), action: _monthPicker(theme, _Chart.totals), height: 280),
           HomeSection.monthly => _chartCard(theme, l.chartMonthly, _buildMonthlyChart()),
+          HomeSection.budgets =>
+            _chartCard(theme, l.chartBudgetVsSpending, _buildBudgetChart(theme), action: _monthPicker(theme, _Chart.budgets), height: 420),
           HomeSection.pace => _chartCard(theme, l.chartPace, _buildPaceChart()),
           HomeSection.weekday => _chartCard(theme, l.chartWeekday, _buildWeekdayChart()),
           HomeSection.totals => _totals(theme, desktop),
@@ -624,6 +650,205 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
     ]);
   }
 
+  // #43: each month of the picked one's year, what was spent in the
+  // budget's categories (all budgets': each category once) against the
+  // limit it had that month, dashed. A bar picks its month; the line under
+  // them says what it was, and opens its entries.
+  Widget _buildBudgetChart(ThemeData theme) {
+    final l = context.l10n;
+    if (_budgets.isEmpty) return Center(child: Text(l.noBudgets, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline)));
+    final now = DateTime.now();
+    final current = DateTime(now.year, now.month);
+    final picked = _pickedFrom(_Chart.budgets, now);
+    final top = _budgetMonths.fold<int>(0, (a, m) => m.month.isAfter(current) ? a : math.max(a, math.max(m.spentFils, m.limitFils ?? 0)));
+    final budget = _budgets.where((b) => b.id == _budgetId).firstOrNull;
+    final sel = _budgetMonths.where((m) => m.month == picked).firstOrNull;
+    String monthLabel(DateTime m) {
+      final name = DateFormat.yMMMM().format(m);
+      return m == current ? l.budgetMonthSoFar(name) : name;
+    }
+
+    String spentLine(({DateTime month, int spentFils, int? limitFils}) m) =>
+        m.limitFils == null ? l.budgetSpent(formatMoney(m.spentFils)) : l.budgetSpentOf(formatMoney(m.spentFils), formatMoney(m.limitFils));
+
+    Widget bar(int i) {
+      final m = _budgetMonths[i];
+      final future = m.month.isAfter(current);
+      final over = m.limitFils != null && m.spentFils > m.limitFils!;
+      return Semantics(
+        button: !future,
+        selected: m.month == picked,
+        label: future
+            ? DateFormat.yMMMM().format(m.month)
+            : [monthLabel(m.month), spentLine(m), ?_weeklyText(l, budget, m)].join('\n'),
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: future ? null : () => _pickMonth(_Chart.budgets, m.month),
+          borderRadius: BorderRadius.circular(6),
+          child: Ink(
+            decoration: BoxDecoration(
+              color: m.month == picked ? theme.colorScheme.primaryContainer.withValues(alpha: 0.6) : null,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Column(children: [
+              Expanded(
+                child: LayoutBuilder(builder: (context, c) {
+                  double y(int fils) => top == 0 ? 0 : fils / top * c.maxHeight * 0.92;
+                  // The whole column, so the limit line spans it, not just the bar.
+                  return Stack(fit: StackFit.expand, children: [
+                    if (!future)
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
+                          width: 10,
+                          height: y(m.spentFils),
+                          decoration: BoxDecoration(
+                            color: over ? theme.colorScheme.error : _indigo,
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                          ),
+                        ),
+                      ),
+                    if (!future && m.limitFils != null)
+                      Positioned(
+                        left: 2,
+                        right: 2,
+                        bottom: y(m.limitFils!),
+                        child: CustomPaint(size: const Size.fromHeight(2), painter: _DashPainter(theme.colorScheme.onSurface)),
+                      ),
+                  ]);
+                }),
+              ),
+              const SizedBox(height: 4),
+              // Numbers: Jan, Jun and Jul would all be J.
+              Text('${i + 1}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 2),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    final note = sel == null ? null : _budgetNote(l, budget, picked);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      DropdownButton<int?>(
+        value: _budgetId,
+        isDense: true,
+        // A long budget name ends in … rather than pushing past the card.
+        isExpanded: true,
+        underline: const SizedBox.shrink(),
+        items: [
+          DropdownMenuItem(value: null, child: Text(l.budgetsAll)),
+          for (final b in _budgets) DropdownMenuItem(value: b.id, child: Text(budgetLabel(l, b), overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: _pickBudget,
+      ),
+      const SizedBox(height: 8),
+      // Months read left to right in Arabic too, as on the other charts.
+      Expanded(
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (var i = 0; i < _budgetMonths.length; i++) Expanded(child: bar(i))]),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Wrap(spacing: 16, runSpacing: 4, children: [
+        _legend([(l.budgetChartSpent, _indigo), (l.budgetChartOver, theme.colorScheme.error)]),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          CustomPaint(size: const Size(16, 2), painter: _DashPainter(theme.colorScheme.onSurface)),
+          const SizedBox(width: 6),
+          Text(l.budgetChartLimit, style: const TextStyle(fontSize: 12)),
+        ]),
+      ]),
+      // One fact per line, so none breaks mid-sentence, and the way in to
+      // the entries a full-width row below, as on the budget cards.
+      if (sel != null) ...[
+        const Divider(height: 16),
+        Text(monthLabel(sel.month), style: theme.textTheme.titleSmall),
+        Text(spentLine(sel), style: theme.textTheme.bodyMedium),
+        if (_weeklyText(l, budget, sel) case final weekly?)
+          Text(weekly, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(
+          sel.limitFils == null
+              ? l.budgetNoLimit
+              : sel.spentFils > sel.limitFils!
+                  ? l.overBudgetBy(formatMoney(sel.spentFils - sel.limitFils!))
+                  : l.amountRemaining(formatMoney(sel.limitFils! - sel.spentFils)),
+          style: theme.textTheme.bodySmall?.copyWith(
+              color: sel.limitFils != null && sel.spentFils > sel.limitFils! ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant),
+        ),
+        if (note != null) Text(note, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        const Divider(height: 12),
+        InkWell(
+          onTap: () => _openBudgetEntries(budget, sel),
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(children: [
+              Expanded(child: Text(l.seeEntries, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary))),
+              Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.primary),
+            ]),
+          ),
+        ),
+      ],
+    ]);
+  }
+
+  // For one weekly budget, how its month's limit was made: "JOD 3.000 a
+  // week × 31 days". Alone, the monthly figure reads as a limit nobody set.
+  String? _weeklyText(AppLocalizations l, Budget? b, ({DateTime month, int spentFils, int? limitFils}) m) {
+    final set = b?.limitSetFor(m.month);
+    if (set == null || set.limitFils == null || set.period != 'weekly') return null;
+    return l.budgetWeeklyPerDay(formatMoney(set.limitFils!), DateTime(m.month.year, m.month.month + 1, 0).day);
+  }
+
+  // A month's limit with, for one weekly budget, how it was made.
+  String _limitText(AppLocalizations l, Budget? b, ({DateTime month, int spentFils, int? limitFils}) m) {
+    final weekly = _weeklyText(l, b, m);
+    return weekly == null ? formatMoney(m.limitFils) : '${formatMoney(m.limitFils)} ($weekly)';
+  }
+
+  // What a month needs explained: for all budgets, that weekly ones count
+  // per day; for one, that it didn't exist yet or had another limit then.
+  // The limit is compared as it was set, never per month, which moves
+  // with the month's length.
+  String? _budgetNote(AppLocalizations l, Budget? b, DateTime month) {
+    if (b == null) {
+      final weekly = _budgets.any((x) {
+        final set = x.limitSetFor(month);
+        return set.limitFils != null && set.period == 'weekly';
+      });
+      return weekly ? l.budgetWeeklyAll : null;
+    }
+    final set = b.limitSetFor(month);
+    String per(int fils, String period) => (period == 'weekly' ? l.budgetPerWeek : l.budgetPerMonth)(formatMoney(fils));
+    if (set.limitFils == null) {
+      final start = b.limitHistory.lastWhere((c) => c.limitFils == null).to;
+      return l.budgetStarted(budgetLabel(l, b), DateFormat.yMMMM().format(start));
+    }
+    if (set.limitFils != b.limitFils || set.period != b.period) return l.budgetLimitThen(per(set.limitFils!, set.period), per(b.limitFils, b.period));
+    return null;
+  }
+
+  void _openBudgetEntries(Budget? b, ({DateTime month, int spentFils, int? limitFils}) m) {
+    final l = context.l10n;
+    final now = DateTime.now();
+    showPieDrilldown(
+      context,
+      kind: PieKind.budget,
+      from: _pickedFrom(_Chart.budgets, now),
+      to: _pickedTo(_Chart.budgets, now),
+      slice: PieSlice(
+        key: b?.id ?? 'all',
+        label: b == null ? l.budgetsAll : budgetLabel(l, b),
+        fils: 0,
+        color: parseHex(b?.categoryColor) ?? _indigo,
+        categoryIds: {for (final x in b == null ? _budgets : [b]) ...x.categoryIds},
+        limitText: m.limitFils == null ? null : _limitText(l, b, m),
+      ),
+      desktop: PlatformUi.isDesktop(context),
+    );
+  }
+
   // The picked month's income and spending as a pie with their amounts on
   // it. Either one opens its entries.
   Widget _buildMonthTotalsChart() {
@@ -766,7 +991,7 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
     final now = DateTime.now();
     showPieDrilldown(
       context,
-      kind: switch (chart) { _Chart.category => PieKind.category, _Chart.merchant => PieKind.merchant, _Chart.totals => PieKind.totals },
+      kind: switch (chart) { _Chart.category => PieKind.category, _Chart.merchant => PieKind.merchant, _Chart.totals => PieKind.totals, _Chart.budgets => PieKind.budget },
       from: _pickedFrom(chart, now),
       to: _pickedTo(chart, now),
       slice: slice,
@@ -907,4 +1132,24 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
       trailing: Text(formatMoney(t.amountFils, showSign: t.type == 'income'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: t.type == 'income' ? theme.income : null)),
     );
   }
+}
+
+/// A dashed horizontal line across its width: a budget's limit (#43).
+class _DashPainter extends CustomPainter {
+  const _DashPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = size.height;
+    final y = size.height / 2;
+    for (var x = 0.0; x < size.width; x += 6) {
+      canvas.drawLine(Offset(x, y), Offset(math.min(x + 3, size.width), y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashPainter old) => old.color != color;
 }

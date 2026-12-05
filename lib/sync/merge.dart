@@ -1,6 +1,7 @@
 import 'package:sqflite_sqlcipher/sqflite.dart' as sq;
 
 import '../data/local_store.dart';
+import '../utils/budget_period.dart' show encodeLimitHistory, parseLimitHistory, recordLimitChange;
 
 /// Changes from a peer that don't hold together. Nothing was applied.
 class SyncDataException implements Exception {
@@ -123,6 +124,7 @@ class Merge {
             final list = r['category_uids'];
             if (list != null && (list is! List || !list.every(_isUid))) throw SyncDataException('$t: category_uids');
             if (r['name'] != null && r['name'] is! String) throw SyncDataException('$t: name');
+            if (parseLimitHistory(r['limit_history']) == null) throw SyncDataException('$t: limit_history');
             return {
               for (final e in r.entries) if (columns.contains(e.key)) e.key as String: e.value,
               if (t == 'budgets' && list != null) 'category_uids': list,
@@ -329,6 +331,17 @@ class Merge {
             values['${column}_id'] = pid;
           }
           final local = (await txn.query(t, columns: ['id'], where: 'uid = ?', whereArgs: [uid])).firstOrNull?['id'] as int?;
+          // #43: a limit changed on a device without limit_history (2.8)
+          // is recorded here, as one made here is, so the months before
+          // keep the limit they had. Not stamped, as with auto_from below.
+          if (t == 'budgets' && local != null && !r.containsKey('limit_history')) {
+            final old = (await txn.query(t, columns: ['limit_fils', 'period', 'limit_history'], where: 'id = ?', whereArgs: [local])).single;
+            final period = r['period'] as String? ?? old['period'] as String? ?? 'monthly';
+            if (old['limit_fils'] != r['limit_fils'] || old['period'] != period) {
+              values['limit_history'] = encodeLimitHistory(recordLimitChange(parseLimitHistory(old['limit_history']) ?? const [],
+                  oldFils: old['limit_fils'] as int, oldPeriod: old['period'] as String? ?? 'monthly', now: DateTime.now()));
+            }
+          }
           // #39: a new schedule from a device without auto_from (2.7.0)
           // restarts automatic adding here, as one made here does, so the
           // old schedule's dates aren't added on top of the new one's.

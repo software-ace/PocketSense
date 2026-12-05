@@ -38,7 +38,7 @@ class LocalStore {
   void notifyChanged() => changes.value++;
 
   static const fileName = 'pocketsense.db';
-  static const schemaVersion = 11;
+  static const schemaVersion = 12;
 
   /// Tables whose rows sync between paired devices, parents first.
   static const syncedTables = ['categories', 'merchants', 'loans', 'circles', 'accounts', 'transactions', 'budgets', 'recurring_expenses', 'transfers'];
@@ -223,6 +223,7 @@ class LocalStore {
     await _upgradeToV9(db);
     await _upgradeToV10(db);
     await _upgradeToV11(db);
+    await _upgradeToV12(db);
     // Seeded before v9 made parent_id. Unstamped: every new database links
     // its starter rows the same way, as it names them.
     if (seed) {
@@ -244,6 +245,7 @@ class LocalStore {
     if (from < 9) await _upgradeToV9(db);
     if (from < 10) await _upgradeToV10(db);
     if (from < 11) await _upgradeToV11(db);
+    if (from < 12) await _upgradeToV12(db);
   }
 
   /// v11 (#39) adds recurring items to Activity on their due dates, by
@@ -258,6 +260,16 @@ class LocalStore {
     if (!have.contains('auto_post')) await db.execute('ALTER TABLE recurring_expenses ADD COLUMN auto_post INTEGER NOT NULL DEFAULT 1');
     if (!have.contains('auto_from')) await db.execute('ALTER TABLE recurring_expenses ADD COLUMN auto_from TEXT');
     await db.update('recurring_expenses', {'auto_from': localStamp(DateTime.now())}, where: 'auto_from IS NULL');
+  }
+
+  /// v12 (#43) keeps the limits a budget had before: limit_history, a JSON
+  /// list of limit changes (utils/budget_period.dart), oldest first. One from before has none,
+  /// so every month it has shown so far uses the limit it has today; the
+  /// history starts with the next change. Not stamped: every device does
+  /// the same. Safe to run twice.
+  static Future<void> _upgradeToV12(sq.Database db) async {
+    final have = {for (final c in await db.rawQuery('PRAGMA table_info(budgets)')) c['name']};
+    if (!have.contains('limit_history')) await db.execute('ALTER TABLE budgets ADD COLUMN limit_history TEXT');
   }
 
   /// A recurring item's entry for its occurrence on [day]: the same uid on
