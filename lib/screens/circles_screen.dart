@@ -414,7 +414,7 @@ class _CircleFormSheet extends StatefulWidget {
 class _CircleFormSheetState extends State<_CircleFormSheet> {
   late final _c = widget.existing;
   late final _nameCtrl = TextEditingController(text: _c?.name ?? '');
-  late final _amountCtrl = TextEditingController(text: _c == null ? '' : amountToInput(_c.contributionFils));
+  late final _amountCtrl = TextEditingController(text: _c == null ? '' : formAmountToInput(_c.contributionFils));
   late final _roundsCtrl = TextEditingController(text: '${_c?.rounds ?? 10}');
   late final _turnCtrl = TextEditingController(text: '${_c?.payoutRound ?? 1}');
   late final _noteCtrl = TextEditingController(text: _c?.note ?? '');
@@ -447,7 +447,7 @@ class _CircleFormSheetState extends State<_CircleFormSheet> {
     final note = _noteCtrl.text.trim();
     Navigator.pop(
         context,
-        _CircleDraft(_nameCtrl.text.trim(), parseAmount(_amountCtrl.text)!, _rounds!, _frequency, _start, int.parse(latinDigits(_turnCtrl.text)),
+        _CircleDraft(_nameCtrl.text.trim(), parseFormAmount(_amountCtrl.text)!, _rounds!, _frequency, _start, int.parse(latinDigits(_turnCtrl.text)),
             note.isEmpty ? null : note, _reminderDays, _dueMinutes));
   }
 

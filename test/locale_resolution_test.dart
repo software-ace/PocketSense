@@ -6,6 +6,7 @@ void main() {
   test('follows a supported device language', () {
     expect(resolveAppLocale(null, const Locale('ar', 'JO')), const Locale('ar'));
     expect(resolveAppLocale(null, const Locale('en', 'US')), const Locale('en'));
+    expect(resolveAppLocale(null, const Locale('it', 'IT')), const Locale('it'));
   });
 
   test('falls back to English for other languages, or none', () {

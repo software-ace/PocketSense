@@ -654,7 +654,7 @@ class _LoanFormSheet extends StatefulWidget {
 class _LoanFormSheetState extends State<_LoanFormSheet> {
   late String _direction = widget.existing?.direction ?? 'lent';
   late final _personCtrl = TextEditingController(text: widget.existing?.person ?? widget.person ?? '');
-  late final _amountCtrl = TextEditingController(text: widget.existing == null ? '' : amountToInput(widget.existing!.amountFils));
+  late final _amountCtrl = TextEditingController(text: widget.existing == null ? '' : formAmountToInput(widget.existing!.amountFils));
   late final _noteCtrl = TextEditingController(text: widget.existing?.note ?? '');
   late DateTime _date = widget.existing?.date ?? todayDate();
   late DateTime? _due = widget.existing?.dueDate;
@@ -696,7 +696,7 @@ class _LoanFormSheetState extends State<_LoanFormSheet> {
     }
     final note = _noteCtrl.text.trim();
     Navigator.pop(context,
-        _LoanDraft(_direction, _personCtrl.text.trim(), parseAmount(_amountCtrl.text)!, _date, _due, note.isEmpty ? null : note,
+        _LoanDraft(_direction, _personCtrl.text.trim(), parseFormAmount(_amountCtrl.text)!, _date, _due, note.isEmpty ? null : note,
             _reminderDays, _dueMinutes));
   }
 
@@ -792,8 +792,8 @@ class AmountDateSheet extends StatefulWidget {
 
 class _AmountDateSheetState extends State<AmountDateSheet> {
   // Selected, so typing another amount replaces it.
-  late final _amountCtrl = TextEditingController(text: amountToInput(widget.initialFils))
-    ..selection = TextSelection(baseOffset: 0, extentOffset: amountToInput(widget.initialFils).length);
+  late final _amountCtrl = TextEditingController(text: formAmountToInput(widget.initialFils))
+    ..selection = TextSelection(baseOffset: 0, extentOffset: formAmountToInput(widget.initialFils).length);
   DateTime _date = todayDate();
   final _formKey = GlobalKey<FormState>();
   var _autovalidate = AutovalidateMode.disabled;
@@ -839,7 +839,7 @@ class _AmountDateSheetState extends State<AmountDateSheet> {
                     setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
                     return;
                   }
-                  Navigator.pop(context, (amountFils: parseAmount(_amountCtrl.text)!, date: _date));
+                  Navigator.pop(context, (amountFils: parseFormAmount(_amountCtrl.text)!, date: _date));
                 },
                 child: Text(l.save),
               ),
