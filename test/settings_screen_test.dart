@@ -68,6 +68,18 @@ void main() {
     expect(black.bottomNavigationBarTheme.backgroundColor, Colors.black);
   });
 
+  testWidgets('choosing Italian updates and persists the language', (tester) async {
+    await openSettings(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Italiano'));
+    await tester.pumpAndSettle();
+    expect(AppSettings.locale.value, const Locale('it'));
+    AppSettings.locale.value = null;
+    await AppSettings.load();
+    expect(AppSettings.locale.value, const Locale('it'));
+  });
+
   testWidgets('choosing Arabic updates and persists the language', (tester) async {
     await openSettings(tester);
     await tester.tap(find.widgetWithText(ListTile, 'Language'));

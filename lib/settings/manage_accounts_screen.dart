@@ -145,14 +145,14 @@ class _AccountFormState extends State<_AccountForm> {
   // A second tap on Save while the first is saving would add a second account.
   bool _saving = false;
 
-  static String _openingText(int fils) => fils == 0 ? '' : (fils < 0 ? '-${amountToInput(-fils)}' : amountToInput(fils));
+  static String _openingText(int fils) => fils == 0 ? '' : (fils < 0 ? '-${formAmountToInput(-fils)}' : formAmountToInput(fils));
 
   // Empty is 0; a leading minus is what a card owes.
   static int? _parseOpening(String text) {
     final t = text.trim();
     if (t.isEmpty) return 0;
     final negative = t.startsWith('-') || t.startsWith('−');
-    final fils = parseAmount(negative ? t.substring(1) : t);
+    final fils = parseFormAmount(negative ? t.substring(1) : t);
     return fils == null ? null : (negative ? -fils : fils);
   }
 
