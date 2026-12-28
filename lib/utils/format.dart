@@ -129,6 +129,8 @@ int? parseAmount(String input, {int? decimals}) {
   if (b.contains(RegExp(r'(?<!\d),|,(?!\d{3}(?:[,.]|$))'))) return null;
   final m = RegExp('^(\\d*)(?:\\.(\\d{0,${decimals ?? appCurrency.decimals}}))?\$').firstMatch(b.replaceAll(',', ''));
   if (m == null || (m.group(1)!.isEmpty && (m.group(2) ?? '').isEmpty)) return null;
+  // A whole part this long is a typo, and int.parse would throw past 19 digits.
+  if (m.group(1)!.length > 12) return null;
   final whole = m.group(1)!.isEmpty ? 0 : int.parse(m.group(1)!);
   final frac = int.parse((m.group(2) ?? '').padRight(3, '0'));
   return whole * filsPerDinar + frac;

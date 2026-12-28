@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../security/amount_privacy.dart';
 import '../settings/manage_accounts_screen.dart';
 import '../utils/format.dart';
+import '../utils/math_expr.dart';
 import '../widgets/amount_field.dart';
 import '../widgets/data_aware.dart';
 import '../widgets/state_views.dart';
@@ -354,7 +355,7 @@ class _TransferSheetState extends State<_TransferSheet> {
     }
     setState(() => _saving = true);
     final repo = FinanceRepo();
-    final fils = parseAmount(_amountCtrl.text)!;
+    final fils = filsFromInput(_amountCtrl.text)!;
     final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
     try {
       final e = widget.existing;
@@ -375,7 +376,7 @@ class _TransferSheetState extends State<_TransferSheet> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final fils = parseAmount(_amountCtrl.text) ?? 0;
+    final fils = filsFromInput(_amountCtrl.text) ?? 0;
     // An edit's old amount is already in the balances.
     final old = widget.existing;
     int before(Account a) =>

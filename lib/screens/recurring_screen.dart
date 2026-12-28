@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../security/amount_privacy.dart';
 import '../utils/format.dart';
+import '../utils/math_expr.dart';
 import '../utils/platform.dart';
 import '../utils/recurring.dart';
 import '../widgets/category_field.dart';
@@ -354,7 +355,7 @@ class _RecurringDialogState extends State<_RecurringDialog> {
       return;
     }
     final desc = _descCtrl.text.trim();
-    final fils = parseAmount(_amtCtrl.text)!;
+    final fils = filsFromInput(_amtCtrl.text)!;
     setState(() => _saving = true);
     try {
       final repo = FinanceRepo();

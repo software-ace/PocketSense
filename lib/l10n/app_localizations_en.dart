@@ -377,6 +377,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterAmount => 'Enter an amount';
 
   @override
+  String get expressionInvalid => 'Invalid expression.';
+
+  @override
+  String get divideByZero => 'Cannot divide by zero.';
+
+  @override
   String get enterDescription => 'Enter a description';
 
   @override

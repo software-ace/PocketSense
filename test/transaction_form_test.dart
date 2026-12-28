@@ -123,13 +123,27 @@ void main() {
     expect(find.text('Transaction'), findsOneWidget);
   });
 
+  testWidgets('an expression in the amount field saves its evaluated value', (tester) async {
+    await openAddSheet(tester);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '120 + 45');
+    await tester.tap(find.text('Save'));
+    await settleWithDb(tester);
+
+    final saved = (await tester.runAsync(() => FinanceRepo().transactions()))!.single;
+    expect(saved.amountFils, 165000);
+  });
+
   testWidgets('the amount field only takes digits and separators', (tester) async {
     await openAddSheet(tester);
     final amount = find.widgetWithText(TextField, 'Amount');
     String text() => tester.widget<TextField>(amount).controller!.text;
 
-    await tester.enterText(amount, '3.5Lunch6 R-');
+    await tester.enterText(amount, '3.5Lunch6');
     expect(text(), '3.56');
+
+    await tester.enterText(amount, '120 + 45');
+    expect(text(), '120 + 45', reason: 'expression operators go in too');
 
     await tester.enterText(amount, '١٬٢٠٠٫٥');
     expect(text(), '١٬٢٠٠٫٥', reason: 'Arabic digits and separators still go in');

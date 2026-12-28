@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../screens/accounts_screen.dart';
 import '../utils/format.dart';
+import '../utils/math_expr.dart';
 import '../widgets/data_aware.dart';
 import '../widgets/state_views.dart';
 
@@ -151,9 +152,7 @@ class _AccountFormState extends State<_AccountForm> {
   static int? _parseOpening(String text) {
     final t = text.trim();
     if (t.isEmpty) return 0;
-    final negative = t.startsWith('-') || t.startsWith('−');
-    final fils = parseAmount(negative ? t.substring(1) : t);
-    return fils == null ? null : (negative ? -fils : fils);
+    return filsFromInput(t);
   }
 
   @override

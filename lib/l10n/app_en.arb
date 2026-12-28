@@ -188,6 +188,8 @@
     }
   },
   "enterAmount": "Enter an amount",
+  "expressionInvalid": "Invalid expression.",
+  "divideByZero": "Cannot divide by zero.",
   "enterDescription": "Enter a description",
   "enterName": "Enter a name",
   "chooseCategory": "Choose a category",

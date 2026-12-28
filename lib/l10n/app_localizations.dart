@@ -764,6 +764,18 @@ abstract class AppLocalizations {
   /// **'Enter an amount'**
   String get enterAmount;
 
+  /// No description provided for @expressionInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid expression.'**
+  String get expressionInvalid;
+
+  /// No description provided for @divideByZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot divide by zero.'**
+  String get divideByZero;
+
   /// No description provided for @enterDescription.
   ///
   /// In en, this message translates to:

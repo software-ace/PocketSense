@@ -379,6 +379,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get enterAmount => 'أدخل المبلغ';
 
   @override
+  String get expressionInvalid => 'تعبير غير صالح.';
+
+  @override
+  String get divideByZero => 'لا يمكن القسمة على صفر.';
+
+  @override
   String get enterDescription => 'أدخل وصفًا';
 
   @override

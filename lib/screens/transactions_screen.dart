@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../security/amount_privacy.dart';
 import '../security/lock_gate.dart';
 import '../utils/format.dart';
+import '../utils/math_expr.dart';
 import '../utils/platform.dart';
 import '../utils/quick_add.dart';
 import '../widgets/category_field.dart';
@@ -976,7 +977,7 @@ class _TxFormSheetState extends State<_TxFormSheet> {
                 setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
                 return;
               }
-              final fils = parseAmount(_amtCtrl.text)!;
+              final fils = filsFromInput(_amtCtrl.text)!;
               final desc = _descCtrl.text.trim();
               final merch = _merchCtrl.text.trim();
               // Saved as typed (maybe empty): the fallback title is filled in when

@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../security/amount_privacy.dart';
 import '../utils/format.dart';
+import '../utils/math_expr.dart';
 import '../utils/platform.dart';
 import '../utils/recurring.dart';
 import '../widgets/amount_field.dart';
@@ -447,7 +448,7 @@ class _CircleFormSheetState extends State<_CircleFormSheet> {
     final note = _noteCtrl.text.trim();
     Navigator.pop(
         context,
-        _CircleDraft(_nameCtrl.text.trim(), parseAmount(_amountCtrl.text)!, _rounds!, _frequency, _start, int.parse(latinDigits(_turnCtrl.text)),
+        _CircleDraft(_nameCtrl.text.trim(), filsFromInput(_amountCtrl.text)!, _rounds!, _frequency, _start, int.parse(latinDigits(_turnCtrl.text)),
             note.isEmpty ? null : note, _reminderDays, _dueMinutes));
   }
 

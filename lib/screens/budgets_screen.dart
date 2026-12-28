@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../security/amount_privacy.dart';
 import '../utils/format.dart';
+import '../utils/math_expr.dart';
 import '../utils/platform.dart';
 import '../widgets/amount_field.dart';
 import '../widgets/state_views.dart';
@@ -296,7 +297,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
       setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
       return;
     }
-    final fils = parseAmount(_amtCtrl.text)!;
+    final fils = filsFromInput(_amtCtrl.text)!;
     // In list order, so the first (what 2.7.0 shows it under) is the top one.
     final ids = [for (final c in _cats) if (_picked.contains(c.id)) c.id];
     setState(() => _saving = true);
@@ -358,7 +359,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                 ValueListenableBuilder(
                   valueListenable: _amtCtrl,
                   builder: (context, _, _) {
-                    final fils = parseAmount(_amtCtrl.text);
+                    final fils = filsFromInput(_amtCtrl.text);
                     // What last month had: a change earlier this month already
                     // kept it, and a budget made this month had none.
                     final now = DateTime.now();

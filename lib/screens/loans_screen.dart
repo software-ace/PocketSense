@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../security/amount_privacy.dart';
 import '../utils/format.dart';
+import '../utils/math_expr.dart';
 import '../utils/platform.dart';
 import '../widgets/amount_field.dart';
 import '../widgets/data_aware.dart';
@@ -696,7 +697,7 @@ class _LoanFormSheetState extends State<_LoanFormSheet> {
     }
     final note = _noteCtrl.text.trim();
     Navigator.pop(context,
-        _LoanDraft(_direction, _personCtrl.text.trim(), parseAmount(_amountCtrl.text)!, _date, _due, note.isEmpty ? null : note,
+        _LoanDraft(_direction, _personCtrl.text.trim(), filsFromInput(_amountCtrl.text)!, _date, _due, note.isEmpty ? null : note,
             _reminderDays, _dueMinutes));
   }
 
@@ -839,7 +840,7 @@ class _AmountDateSheetState extends State<AmountDateSheet> {
                     setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
                     return;
                   }
-                  Navigator.pop(context, (amountFils: parseAmount(_amountCtrl.text)!, date: _date));
+                  Navigator.pop(context, (amountFils: filsFromInput(_amountCtrl.text)!, date: _date));
                 },
                 child: Text(l.save),
               ),
