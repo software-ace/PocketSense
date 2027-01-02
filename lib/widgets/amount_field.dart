@@ -14,8 +14,11 @@ import '../utils/math_expr.dart';
 /// (see [evaluateExpression]): while typing, the evaluated result shows under
 /// the field, and an expression that does not resolve — or divides by zero —
 /// fails validation.
+///
+/// With [allowAnyBalance] (an opening balance), empty, zero and negative
+/// amounts are fine too.
 class AmountField extends StatefulWidget {
-  const AmountField({super.key, required this.controller, required this.label, this.autofocus = false, this.onSubmitted, this.helperText, this.check});
+  const AmountField({super.key, required this.controller, required this.label, this.autofocus = false, this.onSubmitted, this.helperText, this.check, this.allowAnyBalance = false});
 
   final TextEditingController controller;
   final String label;
@@ -23,6 +26,7 @@ class AmountField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final String? helperText;
   final String? Function(int fils)? check;
+  final bool allowAnyBalance;
 
   @override
   State<AmountField> createState() => _AmountFieldState();
@@ -62,13 +66,20 @@ class _AmountFieldState extends State<AmountField> {
     final expr = isExpression(text);
     String? helper = widget.helperText;
     TextStyle? helperStyle;
-    if (expr) {
-      final r = evaluateExpression(text);
-      if (r.fils != null) {
-        helper = '= ${amountToInput(r.fils!)}';
-        helperStyle = const TextStyle(color: Color(0xFF0E7A5F), fontWeight: FontWeight.w600);
-      } else if (text.trim().isNotEmpty) {
-        helper = r.error == ExprError.divideByZero ? l.divideByZero : l.expressionInvalid;
+    // A number with blanks in it also shows how it reads: 120 450 may be a
+    // missed operator.
+    if (expr || text.trim().contains(RegExp(r'\s'))) {
+      final r = expr ? evaluateExpression(text) : null;
+      final fils = expr ? r!.fils : parseAmount(text);
+      if (fils != null) {
+        final result = amountToInput(fils);
+        // Nothing to add to a plain negative number.
+        if (!expr || result != latinDigits(text)) {
+          helper = '= $result';
+          helperStyle = const TextStyle(color: Color(0xFF0E7A5F), fontWeight: FontWeight.w600);
+        }
+      } else {
+        helper = r?.error == ExprError.divideByZero ? l.divideByZero : l.expressionInvalid;
         helperStyle = const TextStyle(color: Color(0xFFB3261E));
       }
     }
@@ -76,7 +87,7 @@ class _AmountFieldState extends State<AmountField> {
       controller: widget.controller,
       autofocus: widget.autofocus,
       onFieldSubmitted: widget.onSubmitted,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      keyboardType: TextInputType.numberWithOptions(decimal: true, signed: widget.allowAnyBalance),
       // Only what filsFromInput reads: Latin, Arabic-Indic and Persian digits,
       // the Latin and Arabic decimal and thousands separators, and the
       // operators and parentheses of an expression.
@@ -87,16 +98,17 @@ class _AmountFieldState extends State<AmountField> {
           suffixText: affix.suffix,
           helperText: helper,
           helperStyle: helperStyle,
+          helperMaxLines: 3,
           errorMaxLines: 2),
       validator: (v) {
-        if (v == null || v.trim().isEmpty) return l.enterAmount;
+        if (v == null || v.trim().isEmpty) return widget.allowAnyBalance ? null : l.enterAmount;
         final expr = isExpression(v);
         final r = expr ? evaluateExpression(v) : null;
         final fils = expr ? r!.fils : parseAmount(v);
         if (fils == null) {
-          return expr ? (r!.error == ExprError.divideByZero ? l.divideByZero : l.expressionInvalid) : l.enterPositiveAmount(appCurrency.decimals);
+          return expr ? (r!.error == ExprError.divideByZero ? l.divideByZero : l.expressionInvalid) : (widget.allowAnyBalance ? l.enterAmount : l.enterPositiveAmount(appCurrency.decimals));
         }
-        if (fils <= 0) return l.enterPositiveAmount(appCurrency.decimals);
+        if (fils <= 0 && !widget.allowAnyBalance) return l.enterPositiveAmount(appCurrency.decimals);
         return widget.check?.call(fils);
       },
     );

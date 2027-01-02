@@ -76,6 +76,21 @@ void main() {
     });
   });
 
+  test('parseAmount takes a blank only between thousands', () {
+    expect(parseAmount('12 345 678.9'), 12345678900);
+    expect(parseAmount('1\u00A0250'), 1250000);
+    expect(parseAmount('١ ٢٥٠'), 1250000);
+    for (final s in ['120 45', '١٢٠ ٤٥', '1250 300', '1 2', '12 .5', '1.5 250']) {
+      expect(parseAmount(s), isNull, reason: s);
+    }
+  });
+
+  test('amountToInput keeps the sign of a negative amount', () {
+    expect(amountToInput(-5300), '-5.3');
+    expect(amountToInput(-300), '-0.3');
+    expect(amountToInput(-12000), '-12');
+  });
+
   test('amountToInput round-trips through parseAmount', () {
     expect(amountToInput(12500), '12.5');
     expect(amountToInput(12000), '12');

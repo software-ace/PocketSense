@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../screens/accounts_screen.dart';
 import '../utils/format.dart';
 import '../utils/math_expr.dart';
+import '../widgets/amount_field.dart';
 import '../widgets/data_aware.dart';
 import '../widgets/state_views.dart';
 
@@ -146,7 +147,7 @@ class _AccountFormState extends State<_AccountForm> {
   // A second tap on Save while the first is saving would add a second account.
   bool _saving = false;
 
-  static String _openingText(int fils) => fils == 0 ? '' : (fils < 0 ? '-${amountToInput(-fils)}' : amountToInput(fils));
+  static String _openingText(int fils) => fils == 0 ? '' : amountToInput(fils);
 
   // Empty is 0; a leading minus is what a card owes.
   static int? _parseOpening(String text) {
@@ -223,12 +224,7 @@ class _AccountFormState extends State<_AccountForm> {
                 onChanged: (k) => setState(() => _kind = k ?? _kind),
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _openingCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                decoration: InputDecoration(labelText: l.openingBalance, helperText: l.openingBalanceHint, helperMaxLines: 3),
-                validator: (v) => _parseOpening(v ?? '') == null ? l.enterAmount : null,
-              ),
+              AmountField(controller: _openingCtrl, label: l.openingBalance, helperText: l.openingBalanceHint, allowAnyBalance: true),
               const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

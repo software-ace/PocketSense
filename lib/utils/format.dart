@@ -98,7 +98,18 @@ const _persianDigits = '۰۱۲۳۴۵۶۷۸۹';
 
 /// [input] with Arabic-Indic and Persian digits, and the Arabic decimal and
 /// thousands separators, as their Latin forms; blanks dropped.
-String latinDigits(String input) {
+String latinDigits(String input) => _toLatin(input).replaceAll(_blank, '');
+
+final _blank = RegExp('[ \u00A0]');
+final _spacedNumber = RegExp('[0-9.,]+(?:[ \u00A0]+[0-9.,]+)+');
+final _spacedThousands = RegExp('^[0-9]{1,3}(?:[ \u00A0]+[0-9]{3})+(?:\\.[0-9]*)?\$');
+
+/// True when a blank inside a number doesn't group thousands. `1 250` is
+/// 1250, but `120 45` is two numbers missing an operator, not 12045.
+bool hasLooseBlank(String input) =>
+    _spacedNumber.allMatches(_toLatin(input)).any((m) => !_spacedThousands.hasMatch(m[0]!));
+
+String _toLatin(String input) {
   final b = StringBuffer();
   for (final ch in input.trim().split('')) {
     final e = _easternDigits.indexOf(ch), f = _persianDigits.indexOf(ch);
@@ -110,7 +121,7 @@ String latinDigits(String input) {
       b.write('.');
     } else if (ch == '٬') {
       b.write(',');
-    } else if (ch != ' ' && ch != '\u00A0') {
+    } else {
       b.write(ch);
     }
   }
@@ -120,10 +131,11 @@ String latinDigits(String input) {
 /// Parses what someone typed into an amount field into fils. Accepts Latin
 /// or Arabic-Indic digits, `.` or `٫` as the decimal point, and thousands
 /// separators. Returns null for anything else, including more decimals than
-/// the currency has, and a comma that isn't between thousands: `12,5` is a
-/// decimal comma, which would otherwise read as 125. [decimals] overrides
+/// the currency has, and a comma or blank that isn't between thousands:
+/// `12,5` is a decimal comma, which would otherwise read as 125. [decimals] overrides
 /// the currency's (a file can hold what was typed in another currency).
 int? parseAmount(String input, {int? decimals}) {
+  if (hasLooseBlank(input)) return null;
   final b = latinDigits(input);
   // A thousands separator follows a digit and comes before exactly three.
   if (b.contains(RegExp(r'(?<!\d),|,(?!\d{3}(?:[,.]|$))'))) return null;
@@ -136,8 +148,9 @@ int? parseAmount(String input, {int? decimals}) {
   return whole * filsPerDinar + frac;
 }
 
-/// Pre-fills an amount field: 12500 → "12.5", 12000 → "12".
+/// Pre-fills an amount field: 12500 → "12.5", 12000 → "12", -300 → "-0.3".
 String amountToInput(int fils) {
+  if (fils < 0) return '-${amountToInput(-fils)}';
   final whole = fils ~/ filsPerDinar;
   final frac = (fils % filsPerDinar).toString().padLeft(3, '0').replaceFirst(RegExp(r'0+$'), '');
   return frac.isEmpty ? '$whole' : '$whole.$frac';

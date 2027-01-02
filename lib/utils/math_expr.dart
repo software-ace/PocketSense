@@ -1,3 +1,5 @@
+import 'dart:math' show pow;
+
 import 'format.dart';
 
 /// Why an expression in an amount field did not evaluate.
@@ -93,8 +95,10 @@ class _Parser {
 /// `* / -` alike, parentheses, and unary minus. Standard precedence:
 /// multiplication and division before addition and subtraction. Numbers
 /// keep [parseAmount]'s rule for commas: thousands groups only, so `12,5`
-/// is not read as 125.
+/// is not read as 125, and likewise for blanks. The result is rounded to the
+/// currency's decimals: what is saved is what is shown, and can be edited.
 ExprResult evaluateExpression(String input) {
+  if (hasLooseBlank(input)) return const ExprResult.err(ExprError.invalid);
   final s = latinDigits(input).replaceAll('×', '*').replaceAll('÷', '/').replaceAll('−', '-');
   if (s.trim().isEmpty) return const ExprResult.err(ExprError.invalid);
   // A length cap: it bounds the parser's recursion, so a huge paste cannot
@@ -107,7 +111,8 @@ ExprResult evaluateExpression(String input) {
     // A cap no typo can mean: a double past this clamps to a huge int, which
     // would save absurd money without ever failing.
     if (!v.isFinite || v.abs() > 1e12) return const ExprResult.err(ExprError.invalid);
-    return ExprResult.ok((v * filsPerDinar).round());
+    final units = pow(10, appCurrency.decimals).toInt();
+    return ExprResult.ok((v * units).round() * (filsPerDinar ~/ units));
   } on ExprError catch (e) {
     return ExprResult.err(e);
   }

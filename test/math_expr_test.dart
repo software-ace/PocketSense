@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pocket_sense/utils/format.dart';
 import 'package:pocket_sense/utils/math_expr.dart';
 
 void main() {
@@ -19,6 +20,24 @@ void main() {
     test('rounds to fils', () {
       expect(evaluateExpression('10 / 3').fils, 3333);
       expect(evaluateExpression('1 / 3').fils, 333);
+    });
+
+    test("rounds to the currency's decimals, so the saved amount can be edited", () {
+      addTearDown(() => appCurrency = currencies.first);
+      appCurrency = Currency.byCode('USD')!;
+      expect(evaluateExpression('10 / 3').fils, 3330);
+      expect(evaluateExpression('20 / 3').fils, 6670);
+      expect(evaluateExpression('-20 / 3').fils, -6670);
+      expect(parseAmount(amountToInput(evaluateExpression('10 / 3').fils!)), 3330);
+      appCurrency = Currency.byCode('JPY')!;
+      expect(evaluateExpression('10 / 3').fils, 3000);
+      expect(evaluateExpression('1,500 * 2').fils, 3000000);
+    });
+
+    test('takes a blank inside a number only between thousands', () {
+      expect(evaluateExpression('1 250 + 50').fils, 1300000);
+      expect(evaluateExpression('120 45 + 5').error, ExprError.invalid);
+      expect(evaluateExpression('5 + 1.5 250').error, ExprError.invalid);
     });
 
     test('accepts the app\u0027s digits and separators', () {
