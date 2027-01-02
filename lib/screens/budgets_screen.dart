@@ -264,7 +264,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
   // Each ticked category counts only its own entries.
   late final Set<int> _picked = {...?widget.existing?.categoryIds};
   late final _nameCtrl = TextEditingController(text: widget.existing?.name ?? '');
-  late final _amtCtrl = TextEditingController(text: widget.existing != null ? amountToInput(widget.existing!.limitFils) : '');
+  late final _amtCtrl = TextEditingController(text: widget.existing != null ? formAmountToInput(widget.existing!.limitFils) : '');
   late String _period = widget.existing?.period ?? 'monthly';
   bool _saving = false;
   final _formKey = GlobalKey<FormState>();
@@ -296,7 +296,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
       setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
       return;
     }
-    final fils = parseAmount(_amtCtrl.text)!;
+    final fils = parseFormAmount(_amtCtrl.text)!;
     // In list order, so the first (what 2.7.0 shows it under) is the top one.
     final ids = [for (final c in _cats) if (_picked.contains(c.id)) c.id];
     setState(() => _saving = true);
@@ -358,7 +358,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                 ValueListenableBuilder(
                   valueListenable: _amtCtrl,
                   builder: (context, _, _) {
-                    final fils = parseAmount(_amtCtrl.text);
+                    final fils = parseFormAmount(_amtCtrl.text);
                     // What last month had: a change earlier this month already
                     // kept it, and a budget made this month had none.
                     final now = DateTime.now();

@@ -307,7 +307,7 @@ class _RecurringDialog extends StatefulWidget {
 
 class _RecurringDialogState extends State<_RecurringDialog> {
   late final _descCtrl = TextEditingController(text: widget.existing?.description ?? '');
-  late final _amtCtrl = TextEditingController(text: widget.existing != null ? amountToInput(widget.existing!.amountFils) : '');
+  late final _amtCtrl = TextEditingController(text: widget.existing != null ? formAmountToInput(widget.existing!.amountFils) : '');
   late final _merchCtrl = TextEditingController(text: widget.existing?.merchant ?? '');
   late final _notesCtrl = TextEditingController(text: widget.existing?.notes ?? '');
   late String _type = widget.existing?.type ?? 'expense';
@@ -354,7 +354,7 @@ class _RecurringDialogState extends State<_RecurringDialog> {
       return;
     }
     final desc = _descCtrl.text.trim();
-    final fils = parseAmount(_amtCtrl.text)!;
+    final fils = parseFormAmount(_amtCtrl.text)!;
     setState(() => _saving = true);
     try {
       final repo = FinanceRepo();

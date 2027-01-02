@@ -298,7 +298,7 @@ class _TransferSheetState extends State<_TransferSheet> {
   late final _open = [for (final a in widget.accounts) if (!a.closed || a.id == widget.existing?.fromId || a.id == widget.existing?.toId) a];
   late int? _from = widget.existing?.fromId ?? widget.fromId ?? _open.firstOrNull?.id;
   late int? _to = widget.existing?.toId ?? _open.where((a) => a.id != _from).firstOrNull?.id;
-  late final _amountCtrl = TextEditingController(text: widget.existing == null ? '' : amountToInput(widget.existing!.amountFils));
+  late final _amountCtrl = TextEditingController(text: widget.existing == null ? '' : formAmountToInput(widget.existing!.amountFils));
   late final _noteCtrl = TextEditingController(text: widget.existing?.note ?? '');
   late DateTime _date = widget.existing?.date ?? DateTime.now();
   final _formKey = GlobalKey<FormState>();
@@ -354,7 +354,7 @@ class _TransferSheetState extends State<_TransferSheet> {
     }
     setState(() => _saving = true);
     final repo = FinanceRepo();
-    final fils = parseAmount(_amountCtrl.text)!;
+    final fils = parseFormAmount(_amountCtrl.text)!;
     final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
     try {
       final e = widget.existing;
@@ -375,7 +375,7 @@ class _TransferSheetState extends State<_TransferSheet> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final fils = parseAmount(_amountCtrl.text) ?? 0;
+    final fils = parseFormAmount(_amountCtrl.text) ?? 0;
     // An edit's old amount is already in the balances.
     final old = widget.existing;
     int before(Account a) =>

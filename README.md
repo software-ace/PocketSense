@@ -57,7 +57,7 @@ The screenshots use the demo data in [`docs/demo-backup.json`](docs/demo-backup.
 **Tracking money**
 - **Home:** this month's income, spending and net, spending so far this year, a 30-day daily spending chart, breakdowns by category and by merchant (the top 5, the rest as Other) and the income and spending of a month, each for a month you pick, income vs spending for the last 6 months, **Budget vs Spending** (below), this month's spending against last month's by the same day, the average spent on each weekday, and recent entries. Tap a row of a pie's legend, or a slice, to see the entries behind it for that month, largest first, in a sheet you can drag to full height (a dialog on the desktop): chips narrow a category to one of its subcategories, or a merchant, Income or Expense to one category; tap an entry to edit it, or swipe it away to delete it. With more than six slices, **+N more** lists them all, so the thinnest are reachable too. **Settings → Home page** puts them in the order you want and hides what you don't need. Switching off Loans or Savings circles hides that feature, its desktop tab included; your loans and circles are kept, and their reminders and calendar entries stay. On the desktop, Loans, Savings circles and Accounts are tabs in the side rail instead of cards on Home. On a phone, **+ Add** and 🎤 sit at the bottom of Home, as on Activity.
 - **Activity:** income and expenses with a date, description, merchant and category, grouped by day under headers that stay in view while you scroll: each shows what you spent that day (with the Income filter, what you received), counting every entry the search and filters let through. Search by description or merchant, filter by type, by **Date** (Today, Last 7 days, This month, Last month, Last 30 days, This year, or a custom range) and by one category, merchant or account (each picked from a list, and combinable with search), tap to edit, swipe to delete, long-press for more. On the desktop it's a table with a row for each day and edit and delete buttons on each entry.
-- **Add by voice:** tap 🎤 and say *"Spent 3.5 on lunch at Reem yesterday"*. The form opens filled in for you to check and save. Voice entry understands English, in either app language.
+- **Add by voice:** tap 🎤 and say *"Spent 3.5 on lunch at Reem yesterday"*. The form opens filled in for you to check and save. Voice entry understands English in all app languages.
   - On Android it uses the phone's speech recognizer.
   - On Linux it runs an offline model ([sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), about 45 MB, downloaded once on first use).
 - **Quick add widget (Android):** a home-screen widget with Expense, Income and 🎤 buttons; the same three are on the app icon when you long-press it. Each opens the form (or voice entry) straight away, after the app lock if it's on. The widget shows no amounts.
@@ -80,7 +80,7 @@ The screenshots use the demo data in [`docs/demo-backup.json`](docs/demo-backup.
 - **Currency:** any of 100, picked on the welcome screen or in **Settings → General → Currency**, with a search by name or code: Arab currencies first (JOD, SAR, AED, EGP…), then USD, EUR, INR, MXN, LKR and more. Each keeps its usual decimals: **JOD 12.500**, **USD 12.50**, **JPY 1,250**. In Arabic the symbol follows the amount (**12.500 د.أ**), with Latin digits in both languages. Amount fields also accept Arabic-Indic digits.
   - It's one currency for all your data, with no exchange rates, so the app stays offline. Switching relabels amounts; it doesn't convert them.
   - Backups carry the currency, and importing one switches to it. Two devices sync only when they use the same currency.
-- **English and Arabic:** Arabic is laid out right to left. The app follows the system language, or English if that's neither, and **Settings → Language** overrides it. The starter categories follow the language too, unless you've renamed them.
+- **English, Arabic and Italian:** Arabic is laid out right to left. The app follows the system language when supported and otherwise uses English. **Settings → Language** overrides it. The starter categories follow the language too, unless you've renamed them.
 
 **Fits the device**
 - **Layout:** a bottom tab bar on phones, and a side rail, with Loans, Savings circles and Accounts as tabs too, and wider layouts, including tables, on windows 900 px or wider.
@@ -232,7 +232,7 @@ docs/             demo backup and desktop screenshots
 - Opening fails loudly if `PRAGMA cipher_version` doesn't answer, so a misconfigured build can never write an unencrypted file.
 
 **Strings and money**
-- Strings live in `lib/l10n/app_en.arb` (the template) and `app_ar.arb`. `flutter gen-l10n` regenerates `app_localizations*.dart`, which are committed. In widgets, use `context.l10n.someKey`.
+- Strings live in `lib/l10n/app_en.arb` (the template) and `app_ar.arb` and `app_it.arb`. `flutter gen-l10n` regenerates `app_localizations*.dart`, which are committed. In widgets, use `context.l10n.someKey`.
 - Money is integer fils everywhere, never doubles: thousandths of the main unit (1 JOD = 1000 fils), whatever the currency. `lib/utils/format.dart` has the currencies (`currencies`, `appCurrency`, with decimals from intl), `formatMoney`, `parseAmount` and `amountToInput`.
 
 ### Releasing

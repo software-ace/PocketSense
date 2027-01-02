@@ -850,7 +850,7 @@ class _TxFormSheet extends StatefulWidget {
 
 class _TxFormSheetState extends State<_TxFormSheet> {
   late final int? _initialFils = widget.existing?.amountFils ?? widget.voice?.amountFils;
-  late final _amtCtrl = TextEditingController(text: _initialFils != null ? amountToInput(_initialFils) : '');
+  late final _amtCtrl = TextEditingController(text: _initialFils != null ? formAmountToInput(_initialFils) : '');
   late final _descCtrl = TextEditingController(text: widget.existing?.description ?? widget.voice?.description ?? '');
   late final _merchCtrl = TextEditingController(text: widget.existing?.merchant ?? widget.voice?.merchant ?? '');
   late String _type = widget.existing?.type ?? widget.voice?.type ?? widget.type ?? 'expense';
@@ -976,7 +976,7 @@ class _TxFormSheetState extends State<_TxFormSheet> {
                 setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
                 return;
               }
-              final fils = parseAmount(_amtCtrl.text)!;
+              final fils = parseFormAmount(_amtCtrl.text)!;
               final desc = _descCtrl.text.trim();
               final merch = _merchCtrl.text.trim();
               // Saved as typed (maybe empty): the fallback title is filled in when

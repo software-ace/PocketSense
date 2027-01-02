@@ -63,9 +63,11 @@ bool _arabic(String? locale) => (locale ?? Intl.getCurrentLocale()).startsWith('
 /// Latin digits in both languages (what banks and shops in the region
 /// print), so the pattern always uses 'en' number symbols regardless of the
 /// UI language.
-final _numbers = <int, NumberFormat>{};
-NumberFormat _number(int decimals) =>
-    _numbers[decimals] ??= NumberFormat(decimals == 0 ? '#,##0' : '#,##0.${'0' * decimals}', 'en');
+final _numbers = <(int, String), NumberFormat>{};
+NumberFormat _number(int decimals, String? locale) {
+  final language = (locale ?? Intl.getCurrentLocale()).startsWith('it') ? 'it' : 'en';
+  return _numbers[(decimals, language)] ??= NumberFormat(decimals == 0 ? '#,##0' : '#,##0.${'0' * decimals}', language);
+}
 
 /// "JOD 12.500" in English; "12.500 د.أ" in Arabic. The number sits in a
 /// left-to-right isolate so a minus sign stays next to it in RTL text.
@@ -76,7 +78,7 @@ String formatMoney(int? fils, {bool showSign = false, String? locale, bool showH
   // The same ••• for every amount: its length or sign would hint at the value.
   final mask = maskAmounts && !showHidden;
   final sign = mask ? '' : (fils < 0 ? '-' : (showSign ? '+' : ''));
-  final n = mask ? '•••' : _number(c.decimals).format(fils.abs() / filsPerDinar);
+  final n = mask ? '•••' : _number(c.decimals, locale).format(fils.abs() / filsPerDinar);
   return _arabic(locale) ? '\u2066$sign$n\u2069\u00A0${c.arabic ?? c.code}' : '$sign${c.code}\u00A0$n';
 }
 
@@ -132,6 +134,26 @@ int? parseAmount(String input, {int? decimals}) {
   final whole = m.group(1)!.isEmpty ? 0 : int.parse(m.group(1)!);
   final frac = int.parse((m.group(2) ?? '').padRight(3, '0'));
   return whole * filsPerDinar + frac;
+}
+
+/// Parses an amount entered in a form using the interface language.
+/// CSV files retain their invariant decimal point through [parseAmount].
+int? parseFormAmount(String input) {
+  if (!Intl.getCurrentLocale().startsWith('it')) return parseAmount(input);
+  final text = latinDigits(input);
+  if (!text.contains(',')) {
+    if (RegExp(r'^\d{1,3}(?:\.\d{3})+$').hasMatch(text)) return parseAmount(text.replaceAll('.', ''));
+    return parseAmount(text);
+  }
+  // In Italian, a comma separates decimals and dots may group thousands.
+  if (!RegExp(r'^(?:\d+|\d{1,3}(?:\.\d{3})+)?[,]\d*$').hasMatch(text)) return null;
+  return parseAmount(text.replaceAll('.', '').replaceAll(',', '.'));
+}
+
+/// Formats an amount for editing in the current interface language.
+String formAmountToInput(int fils) {
+  final text = amountToInput(fils);
+  return Intl.getCurrentLocale().startsWith('it') ? text.replaceAll('.', ',') : text;
 }
 
 /// Pre-fills an amount field: 12500 → "12.5", 12000 → "12".

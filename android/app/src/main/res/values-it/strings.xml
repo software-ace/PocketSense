@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_add_expense">Spesa</string>
+    <string name="quick_add_income">Entrata</string>
+    <string name="quick_add_voice">Aggiungi con la voce</string>
+    <string name="quick_add_widget_description">Aggiungi una spesa, un’entrata o un movimento vocale</string>
+    <string name="shortcut_add_expense">Aggiungi spesa</string>
+    <string name="shortcut_add_income">Aggiungi entrata</string>
+    <string name="overview_widget_label">Panoramica</string>
+    <string name="overview_widget_description">Saldo totale e spese</string>
+    <string name="account_widget_label">Saldo del conto</string>
+    <string name="account_widget_description">Saldo di un conto</string>
+    <string name="balance_widget_open">Apri Pocket Sense</string>
+    <string name="balance_widget_hidden">Importo nascosto</string>
+    <string name="balance_widget_stamp">Nascosto</string>
+</resources>

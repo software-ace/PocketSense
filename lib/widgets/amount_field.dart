@@ -5,7 +5,7 @@ import '../l10n/l10n.dart';
 import '../utils/format.dart';
 
 /// Required text field for a JOD amount, labelled the same way [formatMoney]
-/// prints one. Read it back with [parseAmount]. Inside a [Form], it reports
+/// prints one. Read it back with [parseFormAmount]. Inside a [Form], it reports
 /// an empty or non-positive amount when the form is validated, and then
 /// what [check] says about the amount in fils (an error, or null if fine).
 class AmountField extends StatelessWidget {
@@ -34,7 +34,7 @@ class AmountField extends StatelessWidget {
           labelText: label, prefixText: affix.prefix, suffixText: affix.suffix, helperText: helperText, errorMaxLines: 2),
       validator: (v) {
         if (v == null || v.trim().isEmpty) return l.enterAmount;
-        final fils = parseAmount(v) ?? 0;
+        final fils = parseFormAmount(v) ?? 0;
         if (fils <= 0) return l.enterPositiveAmount(appCurrency.decimals);
         return check?.call(fils);
       },

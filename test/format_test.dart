@@ -34,6 +34,21 @@ void main() {
     });
   });
 
+  test('Italian amounts use decimal commas in forms and keep CSV parsing invariant', () {
+    final previous = Intl.defaultLocale;
+    Intl.defaultLocale = 'it';
+    addTearDown(() => Intl.defaultLocale = previous);
+    expect(formatMoney(1234567, locale: 'it'), 'JOD\u00A01.234,567');
+    expect(parseFormAmount('1.234,567'), 1234567);
+    expect(parseFormAmount('12,5'), 12500);
+    expect(parseFormAmount('1.234'), 1234000);
+    expect(parseFormAmount('12,5,6'), isNull);
+    expect(formAmountToInput(12505), '12,505');
+    expect(parseFormAmount(formAmountToInput(12505)), 12505);
+    expect(parseAmount('12.5'), 12500);
+    expect(amountToInput(12500), '12.5');
+  });
+
   group('parseAmount', () {
     test('whole, one, two and three decimals', () {
       expect(parseAmount('12'), 12000);
